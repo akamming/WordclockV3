@@ -327,37 +327,39 @@ input[type="checkbox"] {
     width: 100%;
     max-width: 290px;
     margin: 0 auto;
-    padding: 11%;
     border: 1px solid #45535b;
     border-radius: 12px;
     background: #10191f;
     aspect-ratio: 1;
+    container-type: inline-size;
 }
 
 .led-grid {
     display: grid;
-    width: 100%;
-    height: 100%;
+    position: absolute;
+    inset: 11%;
     grid-template-columns: repeat(11, minmax(0, 1fr));
     grid-template-rows: repeat(10, minmax(0, 1fr));
-    gap: 4%;
-}
-
-.led-pixel, .led-corner {
-    min-width: 0;
-    border-radius: 50%;
-    background: #000;
 }
 
 .led-pixel {
-    aspect-ratio: 1;
-    align-self: center;
+    display: grid;
+    place-items: center;
+    min-width: 0;
+    color: #3d4a4e;
+    font-family: "Courier New", monospace;
+    font-size: 10px;
+    font-size: clamp(8px, 6cqw, 14px);
+    font-weight: 700;
+    line-height: 1;
 }
 
 .led-corner {
     position: absolute;
     width: 4%;
     aspect-ratio: 1;
+    border-radius: 50%;
+    background: #000;
 }
 
 .led-corner-top-left { top: 4%; left: 4%; }

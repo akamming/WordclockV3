@@ -673,10 +673,23 @@
             var pixels = [];
             var status = document.getElementById('led-preview-status');
             var pending = false;
+            var letters = [
+                'HETEISGVIJF',
+                'TIENSWZVOOR',
+                'OVERMTKWART',
+                'HALFSPHOVER',
+                'VOORTHGEENS',
+                'TWEEPVCDRIE',
+                'VIERVIJFZES',
+                'ZEVENONEGEN',
+                'ACHTIENSELF',
+                'TWAALFBFUUR'
+            ].join('');
 
-            for (var i = 0; i < 110; i++) {
+            for (var i = 0; i < letters.length; i++) {
                 var pixel = document.createElement('span');
                 pixel.className = 'led-pixel';
+                pixel.textContent = letters[i];
                 grid.appendChild(pixel);
                 pixels.push(pixel);
             }
@@ -714,10 +727,15 @@
                     var scale = max > 0 && max < 128 ? 128 / max : 1;
                     for (var i = 0; i < pixels.length; i++) {
                         var offset = i * 3;
-                        pixels[i].style.backgroundColor = 'rgb('
+                        var color = 'rgb('
                             + previewChannel(colors[offset], scale) + ','
                             + previewChannel(colors[offset + 1], scale) + ','
                             + previewChannel(colors[offset + 2], scale) + ')';
+                        if (i < letters.length) {
+                            pixels[i].style.color = color === 'rgb(0,0,0)' ? '#3d4a4e' : color;
+                        } else {
+                            pixels[i].style.backgroundColor = color;
+                        }
                     }
                     setStatus('Live');
                 };
