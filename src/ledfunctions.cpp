@@ -846,6 +846,21 @@ void LEDFunctionsClass::show()
   this->strip->Show();
 }
 
+bool LEDFunctionsClass::getDisplayedColors(uint8_t *colors) const
+{
+  if (this->strip == nullptr) return false;
+
+  // Logical order is row-major matrix, followed by the four corner LEDs.
+  for (int i = 0; i < NUM_PIXELS; i++)
+  {
+    RgbColor color = this->strip->GetPixelColor(pgm_read_dword(&mapping[i]));
+    colors[i * 3] = color.R;
+    colors[i * 3 + 1] = color.G;
+    colors[i * 3 + 2] = color.B;
+  }
+  return true;
+}
+
 //---------------------------------------------------------------------------------------
 // getOffset
 //

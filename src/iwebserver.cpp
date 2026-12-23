@@ -101,6 +101,7 @@ void WebServerClass::begin()
   this->server->on("/reset", std::bind(&WebServerClass::handleReset, this));
   this->server->on("/setnightmode", std::bind(&WebServerClass::handleSetNightMode, this));
   this->server->on("/getconfig", std::bind(&WebServerClass::handleGetConfig, this));
+  this->server->on("/ledstate", HTTP_GET, std::bind(&WebServerClass::handleLedState, this));
   this->server->on("/config.json", std::bind(&WebServerClass::handleGetConfig, this));
   this->server->on("/setalarm", std::bind(&WebServerClass::handleSetAlarm, this));
   this->server->on("/sethostname", std::bind(&WebServerClass::handleSetHostname, this));
@@ -130,13 +131,26 @@ void WebServerClass::begin()
     (void)client;      // the webserver tcp client connection
     (void)contentType; // contentType(".html") => "text/html" */
 
-    Serial.printf("%s called\n\r",url.c_str());
+    if (url != "/ledstate") Serial.printf("%s called\n\r",url.c_str());
 
     return ESP8266WebServer::CLIENT_REQUEST_CAN_CONTINUE;
   });
 #endif
  
 	this->server->begin();
+}
+
+void WebServerClass::handleLedState()
+{
+  uint8_t colors[NUM_PIXELS * 3];
+  if (!LED.getDisplayedColors(colors))
+  {
+    this->server->send(503, "text/plain", "LED display unavailable");
+    return;
+  }
+
+  this->server->sendHeader("Cache-Control", "no-store");
+  this->server->send(200, "application/octet-stream", colors, sizeof(colors));
 }
 
 //---------------------------------------------------------------------------------------

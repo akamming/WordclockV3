@@ -284,6 +284,20 @@
             <option>UTC+14:00</option>
         </select></label>
         <label class="toggle-row"><span>Hartslag <small>Een subtiele puls op de klok</small></span><input type="checkbox" name="heartbeat" id="heartbeat" onchange="heartbeatEnableChanged()"></label>
+        <div class="led-preview-section">
+            <div class="led-preview-heading">
+                <span>LED-weergave</span>
+                <span id="led-preview-status" role="status">Verbinden...</span>
+            </div>
+            <div class="led-preview" role="img" aria-label="Actuele kleuren van de leds op de woordklok">
+                <div id="led-grid" class="led-grid"></div>
+                <span class="led-corner led-corner-top-left"></span>
+                <span class="led-corner led-corner-top-right"></span>
+                <span class="led-corner led-corner-bottom-right"></span>
+                <span class="led-corner led-corner-bottom-left"></span>
+            </div>
+            <p class="led-preview-note">Helderheid aangepast voor leesbaarheid.</p>
+        </div>
     </section>
 
     <section class="outer_frame config-card" aria-labelledby="config-heading">
@@ -654,8 +668,75 @@
             xhttp.send();
         }
 
+        function startLedPreview() {
+            var grid = document.getElementById('led-grid');
+            var pixels = [];
+            var status = document.getElementById('led-preview-status');
+            var pending = false;
+
+            for (var i = 0; i < 110; i++) {
+                var pixel = document.createElement('span');
+                pixel.className = 'led-pixel';
+                grid.appendChild(pixel);
+                pixels.push(pixel);
+            }
+            pixels = pixels.concat(Array.from(document.querySelectorAll('.led-corner')));
+
+            function setStatus(message) {
+                if (status.textContent !== message) status.textContent = message;
+            }
+
+            function previewChannel(value, scale) {
+                var linear = value * scale / 255;
+                var srgb = linear <= 0.0031308
+                    ? linear * 12.92
+                    : 1.055 * Math.pow(linear, 1 / 2.4) - 0.055;
+                return Math.round(srgb * 255);
+            }
+
+            function update() {
+                if (pending) return;
+                pending = true;
+                var request = new XMLHttpRequest();
+                request.open('GET', '/ledstate', true);
+                request.responseType = 'arraybuffer';
+                request.timeout = 3000;
+                request.onload = function () {
+                    if (request.status !== 200 || !request.response || request.response.byteLength !== pixels.length * 3) {
+                        setStatus('Niet beschikbaar');
+                        return;
+                    }
+                    var colors = new Uint8Array(request.response);
+                    var max = 0;
+                    for (var i = 0; i < colors.length; i++) {
+                        if (colors[i] > max) max = colors[i];
+                    }
+                    var scale = max > 0 && max < 128 ? 128 / max : 1;
+                    for (var i = 0; i < pixels.length; i++) {
+                        var offset = i * 3;
+                        pixels[i].style.backgroundColor = 'rgb('
+                            + previewChannel(colors[offset], scale) + ','
+                            + previewChannel(colors[offset + 1], scale) + ','
+                            + previewChannel(colors[offset + 2], scale) + ')';
+                    }
+                    setStatus('Live');
+                };
+                request.onerror = request.ontimeout = function () {
+                    setStatus('Niet beschikbaar');
+                };
+                request.onloadend = function () {
+                    pending = false;
+                };
+                request.send();
+            }
+
+            update();
+            setInterval(update, 1000);
+        }
+
         function loadSettings() {
             loadConfig();
+            startLedPreview();
         }
     </script>
 </body>

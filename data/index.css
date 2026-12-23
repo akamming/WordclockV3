@@ -293,6 +293,78 @@ input[type="checkbox"] {
     margin-top: 22px;
 }
 
+.led-preview-section {
+    margin-top: 26px;
+    padding-top: 20px;
+    border-top: 1px solid #3b4a55;
+}
+
+.led-preview-heading {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 14px;
+    color: #c5ced1;
+    font-size: 12px;
+    font-weight: 600;
+}
+
+#led-preview-status {
+    color: var(--muted);
+    font-size: 11px;
+    font-weight: 400;
+}
+
+.led-preview-note {
+    margin: 10px 0 0;
+    color: var(--muted);
+    font-size: 11px;
+    text-align: center;
+}
+
+.led-preview {
+    position: relative;
+    width: 100%;
+    max-width: 290px;
+    margin: 0 auto;
+    padding: 11%;
+    border: 1px solid #45535b;
+    border-radius: 12px;
+    background: #10191f;
+    aspect-ratio: 1;
+}
+
+.led-grid {
+    display: grid;
+    width: 100%;
+    height: 100%;
+    grid-template-columns: repeat(11, minmax(0, 1fr));
+    grid-template-rows: repeat(10, minmax(0, 1fr));
+    gap: 4%;
+}
+
+.led-pixel, .led-corner {
+    min-width: 0;
+    border-radius: 50%;
+    background: #000;
+}
+
+.led-pixel {
+    aspect-ratio: 1;
+    align-self: center;
+}
+
+.led-corner {
+    position: absolute;
+    width: 4%;
+    aspect-ratio: 1;
+}
+
+.led-corner-top-left { top: 4%; left: 4%; }
+.led-corner-top-right { top: 4%; right: 4%; }
+.led-corner-bottom-right { bottom: 4%; right: 4%; }
+.led-corner-bottom-left { bottom: 4%; left: 4%; }
+
 .alarm-list {
     display: grid;
     gap: 9px;

@@ -91,6 +91,7 @@ private:
   void handleReset();
   void handleSetNightMode();
   void handleGetConfig();
+  void handleLedState();
   void handleSetAlarm();
   void handleSetHostname();
   void handleSetAnimSpeed();

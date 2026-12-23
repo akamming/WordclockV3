@@ -71,6 +71,7 @@ public:
 	void setBrightness(int brightness);
 	void setMode(DisplayMode newMode);
 	void show();
+	bool getDisplayedColors(uint8_t *colors) const;
 
 	static int getOffset(int x, int y);
 	static const int width = 11;
