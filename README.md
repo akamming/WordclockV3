@@ -12,7 +12,7 @@ this fork has all the original features:
 - 114 WS2812B LEDs 
 - WiFi connected
 - WiFiManager allows for easy configuration when WiFi network is not yet configured
-- NTP client regularly fetches time
+- The ESP8266's built-in SNTP client synchronizes time hourly using the configured NTP server, with European daylight saving time
 - integrated web server handles configuration interface for colors, time server etc.
 - automatic brightness using LDR 
 

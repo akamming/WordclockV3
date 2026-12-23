@@ -407,8 +407,10 @@ void WebServerClass::handleDebug()
 //---------------------------------------------------------------------------------------
 void WebServerClass::handleM()
 {
-	if(++NTP.m>59) NTP.m = 0;
-	this->server->send(200, FPSTR(CT_TEXT_PLAIN), FPSTR(HTTP_OK));
+	if (NTP.incrementMinute())
+		this->server->send(200, FPSTR(CT_TEXT_PLAIN), FPSTR(HTTP_OK));
+	else
+		this->server->send(500, FPSTR(CT_TEXT_PLAIN), FPSTR(HTTP_ERR));
 }
 
 //---------------------------------------------------------------------------------------
@@ -421,8 +423,10 @@ void WebServerClass::handleM()
 //---------------------------------------------------------------------------------------
 void WebServerClass::handleH()
 {
-	if(++NTP.h>23) NTP.h = 0;
-	this->server->send(200, FPSTR(CT_TEXT_PLAIN), FPSTR(HTTP_OK));
+	if (NTP.incrementHour())
+		this->server->send(200, FPSTR(CT_TEXT_PLAIN), FPSTR(HTTP_OK));
+	else
+		this->server->send(500, FPSTR(CT_TEXT_PLAIN), FPSTR(HTTP_ERR));
 }
 
 //---------------------------------------------------------------------------------------

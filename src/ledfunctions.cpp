@@ -2396,19 +2396,11 @@ void LEDFunctionsClass::renderPong()
         else
         {
           // Build score + date/time text
-          // NTP.month is 0-based with December wrapped to 0; adjust for human-readable date
-          int displayMonth = NTP.month;
-          int displayYear = NTP.year;
-          if (displayMonth == 0) {
-            displayMonth = 12;
-            displayYear -= 1;
-          }
-
           snprintf(this->pongScrollText, sizeof(this->pongScrollText), 
                    "%d-%d  %02d:%02d %02d-%02d-%04d", 
                    this->pongScore1, this->pongScore2,
                    NTP.h, NTP.m,
-                   NTP.day, displayMonth, displayYear);
+                   NTP.day, NTP.month, NTP.year);
           this->pongState = 1;
           this->pongScrollOffset = 0;
         }
