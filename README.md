@@ -90,6 +90,7 @@ Or use the PlatformIO GUI: PROJECT TASKS → [environment] → Monitor
 - Modify `include/config.h` for pin assignments and settings
 - Update `platformio.ini` for different board configurations
 - Set your WiFi credentials in the code or use WiFiManager
+- The responsive web interface is stored separately from the firmware in LittleFS. After changing files in `data/`, upload them with `pio run -e d1_mini -t uploadfs` or use the clock's `/upload` page.
 
 ## Dependencies
 All required libraries are automatically downloaded via PlatformIO when you first open the project.

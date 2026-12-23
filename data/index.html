@@ -1,7 +1,9 @@
 ﻿<!DOCTYPE html>
-<html>
+<html lang="nl">
 <head>
-    <meta name="viewport" content="width=300">
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#111a24">
     <title>Woordklok Instellingen</title>
     <link rel="stylesheet" href="index.css">
 </head>
@@ -9,37 +11,54 @@
 
     <script src="jscolor.js"></script>
 
-    <div class="header">Woordklok Instellingen</div>
+    <div class="app">
+    <header class="header">
+        <div class="brand">
+            <span class="brand-mark" aria-hidden="true"><span></span><span></span><span></span><span></span></span>
+            <span>WOORDKLOK <span class="brand-edition">/ V3</span></span>
+        </div>
+        <div class="header-content">
+            <div>
+                <p class="eyebrow">JOUW KLOK, JOUW STIJL</p>
+                <h1>Maak de tijd van jou.</h1>
+                <p class="header-description">Alles voor jouw woordklok, op één plek.</p>
+            </div>
+            <span class="header-badge"><span aria-hidden="true"></span> BEDIENINGSPANEEL</span>
+        </div>
+    </header>
 
-    <div class="outer_frame">
-        <p>Weergave</p>
-        <div class="buttondiv">
+    <main class="dashboard">
+    <section class="outer_frame display-card" aria-labelledby="display-heading">
+        <div class="section-heading">
+            <div><p class="eyebrow">01 / PERSONALISEER</p><h2 id="display-heading">Weergave</h2></div>
+            <span class="section-icon" aria-hidden="true">✳</span>
+        </div>
+        <p class="section-description">Geef je klok de kleuren en beweging die bij je passen.</p>
+        <div class="field-label">Kleuren</div>
+        <div class="color-grid">
             <button id="foregroundColorButton"
                     class="colorbutton jscolor {width:150,onFineChange:'newForeground=this.toString()',valueElement:null,value:'ffffff'}">
                 wordt geladen...
             </button>
-        </div>
-
-        <div class="buttondiv">
             <button id="backgroundColorButton"
                     class="colorbutton jscolor {width:150,onFineChange:'newBackground=this.toString()',valueElement:null,value:'000000'}">
                 wordt geladen...
             </button>
-        </div>
-
-        <div class="buttondiv">
             <button id="secondsColorButton"
                     class="colorbutton jscolor {width:150,onFineChange:'newSeconds=this.toString()',valueElement:null,value:'400020'}">
                 wordt geladen...
             </button>
         </div>
+        <div class="control-stack">
         <div class="slidediv">
-            Helderheid  <input type="range" min="0" max="255" value="125" name="brightness" id="brightness" onchange="brightnessChanged(this.value)" />
+            <label for="brightness">Helderheid</label>
+            <input type="range" min="0" max="255" value="125" name="brightness" id="brightness" onchange="brightnessChanged(this.value)" />
         </div>
         <div class="slidediv">
-            Blauwe correctie <input type="range" min="0" max="100" value="0" name="bluecorrection" id="bluecorrection" onchange="blueCorrectionChanged(this.value)" />
+            <label for="bluecorrection">Blauwe correctie</label>
+            <input type="range" min="0" max="100" value="0" name="bluecorrection" id="bluecorrection" onchange="blueCorrectionChanged(this.value)" />
         </div>
-        Effect
+        <label class="field" for="displaymode"><span>Effect</span>
         <select name="displaymode" id="displaymode" class="transitions" onchange="displayModeChanged()">
             <option>Simpel</option>
             <option>Zachte overgangen</option>
@@ -48,7 +67,7 @@
             <option>Exploderende letters</option>
             <option>Plasma</option>
             <option>The Matrix</option>
-            <option>Heart</option>>
+            <option>Heart</option>
             <option>Fire</option>
             <option>Stars</option>
             <option>Willekeurig</option>
@@ -62,17 +81,29 @@
             <option>Vrolijk Kerstmis</option>
             <option>Gelukkig Nieuwjaar</option>
             <option>Pong</option>
-        </select><br />
+        </select></label>
         <div class="slidediv">
-            Snelheid<input type="range" min="1" max="100" value="50" name="animspeed" id="animspeed" onchange="animspeedChanged(this.value)" />
+            <label for="animspeed">Snelheid</label>
+            <input type="range" min="1" max="100" value="50" name="animspeed" id="animspeed" onchange="animspeedChanged(this.value)" />
         </div>
-        <label>Nachtstand<input type="checkbox" name="nachtmodus" id="nightmode" onchange="nightmodeEnableChanged()"></label>
-    </div>
+        <label class="toggle-row"><span>Nachtstand <small>Dim de klok voor de nacht</small></span><input type="checkbox" name="nachtmodus" id="nightmode" onchange="nightmodeEnableChanged()"></label>
+        </div>
+    </section>
 
 
-    <div class="outer_frame">
-        Alarmen<br />
+    <section class="outer_frame alarm-card" aria-labelledby="alarm-heading">
+        <div class="section-heading">
+            <div><p class="eyebrow">02 / PLANNING</p><h2 id="alarm-heading">Alarmen</h2></div>
+            <span class="section-icon" aria-hidden="true">◷</span>
+        </div>
+        <p class="section-description">Stel je momenten in, van een zachte start tot een beetje extra sfeer.</p>
+        <div class="alarm-list">
+        <div class="alarm-row">
+        <span class="alarm-number">01</span>
+        <label class="alarm-field"><span>Tijd</span>
         <input type="time" value="12:00" name="a0time" id="a0time" class="time" onchange="alarmChanged(0)" />
+        </label>
+        <label class="alarm-field"><span>Effect</span>
         <select name="a0mode" id="a0mode" class="alarmmode" onchange="alarmChanged(0)">
             <option>stars</option>
             <option>matrix</option>
@@ -81,16 +112,27 @@
             <option>heart</option>
             <option>wakeup</option>
         </select>
+        </label>
+        <label class="alarm-field"><span>Min.</span>
         <input type="number" value="1" name="a0duration" id="a0duration" min="0" max="60" class="duration" onchange="alarmChanged(0)" />
+        </label>
+        <label class="alarm-field"><span>Herhaal</span>
         <select name="a0type" id="a0type" class="alarmmode" onchange="alarmChanged(0)">
             <option>Eenmalig</option>
             <option>Altijd</option>
             <option>Weekend</option>
             <option>Werkdagen</option>
         </select>
+        </label>
+        <label class="alarm-enabled"><span>Aan</span>
         <input type="checkbox" name="a0enabled" id="a0enabled" onchange="alarmChanged(0)">
-        <br />
+        </label></div>
+        <div class="alarm-row">
+        <span class="alarm-number">02</span>
+        <label class="alarm-field"><span>Tijd</span>
         <input type="time" value="12:00" name="a1time" id="a1time" class="time" onchange="alarmChanged(1)" />
+        </label>
+        <label class="alarm-field"><span>Effect</span>
         <select name="a1mode" id="a1mode" class="alarmmode" onchange="alarmChanged(1)">
             <option>stars</option>
             <option>matrix</option>
@@ -99,16 +141,27 @@
             <option>heart</option>
             <option>wakeup</option>
         </select>
+        </label>
+        <label class="alarm-field"><span>Min.</span>
         <input type="number" value="1" name="a1duration" id="a1duration" min="0" max="60" class="duration" onchange="alarmChanged(1)" />
+        </label>
+        <label class="alarm-field"><span>Herhaal</span>
         <select name="a1type" id="a1type" class="alarmmode" onchange="alarmChanged(1)">
             <option>Eenmalig</option>
             <option>Altijd</option>
             <option>Weekend</option>
             <option>Werkdagen</option>
         </select>
+        </label>
+        <label class="alarm-enabled"><span>Aan</span>
         <input type="checkbox" name="a1enabled" id="a1enabled" onchange="alarmChanged(1)">
-        <br />
+        </label></div>
+        <div class="alarm-row">
+        <span class="alarm-number">03</span>
+        <label class="alarm-field"><span>Tijd</span>
         <input type="time" value="12:00" name="a2time" id="a2time" class="time" onchange="alarmChanged(2)" />
+        </label>
+        <label class="alarm-field"><span>Effect</span>
         <select name="a2mode" id="a2mode" class="alarmmode" onchange="alarmChanged(2)">
             <option>stars</option>
             <option>matrix</option>
@@ -117,16 +170,27 @@
             <option>heart</option>
             <option>wakeup</option>
         </select>
+        </label>
+        <label class="alarm-field"><span>Min.</span>
         <input type="number" value="1" name="a2duration" id="a2duration" min="0" max="60" class="duration" onchange="alarmChanged(2)" />
+        </label>
+        <label class="alarm-field"><span>Herhaal</span>
         <select name="a2type" id="a2type" class="alarmmode" onchange="alarmChanged(2)">
             <option>Eenmalig</option>
             <option>Altijd</option>
             <option>Weekend</option>
             <option>Werkdagen</option>
         </select>
+        </label>
+        <label class="alarm-enabled"><span>Aan</span>
         <input type="checkbox" name="a2enabled" id="a2enabled" onchange="alarmChanged(2)">
-        <br />
+        </label></div>
+        <div class="alarm-row">
+        <span class="alarm-number">04</span>
+        <label class="alarm-field"><span>Tijd</span>
         <input type="time" value="12:00" name="a3time" id="a3time" class="time" onchange="alarmChanged(3)" />
+        </label>
+        <label class="alarm-field"><span>Effect</span>
         <select name="a3mode" id="a3mode" class="alarmmode" onchange="alarmChanged(3)">
             <option>stars</option>
             <option>matrix</option>
@@ -135,16 +199,27 @@
             <option>heart</option>
             <option>wakeup</option>
         </select>
+        </label>
+        <label class="alarm-field"><span>Min.</span>
         <input type="number" value="1" name="a3duration" id="a3duration" min="0" max="60" class="duration" onchange="alarmChanged(3)" />
+        </label>
+        <label class="alarm-field"><span>Herhaal</span>
         <select name="a3type" id="a3type" class="alarmmode" onchange="alarmChanged(3)">
             <option>Eenmalig</option>
             <option>Altijd</option>
             <option>Weekend</option>
             <option>Werkdagen</option>
         </select>
+        </label>
+        <label class="alarm-enabled"><span>Aan</span>
         <input type="checkbox" name="a3enabled" id="a3enabled" onchange="alarmChanged(3)">
-        <br />
+        </label></div>
+        <div class="alarm-row">
+        <span class="alarm-number">05</span>
+        <label class="alarm-field"><span>Tijd</span>
         <input type="time" value="12:00" name="a4time" id="a4time" class="time" onchange="alarmChanged(4)" />
+        </label>
+        <label class="alarm-field"><span>Effect</span>
         <select name="a4mode" id="a4mode" class="alarmmode" onchange="alarmChanged(4)">
             <option>stars</option>
             <option>matrix</option>
@@ -153,22 +228,32 @@
             <option>heart</option>
             <option>wakeup</option>
         </select>
+        </label>
+        <label class="alarm-field"><span>Min.</span>
         <input type="number" value="1" name="a4duration" id="a4duration" min="0" max="60" class="duration" onchange="alarmChanged(4)" />
+        </label>
+        <label class="alarm-field"><span>Herhaal</span>
         <select name="a4type" id="a4type" class="alarmmode" onchange="alarmChanged(4)">
             <option>Eenmalig</option>
             <option>Altijd</option>
             <option>Weekend</option>
             <option>Werkdagen</option>
         </select>
+        </label>
+        <label class="alarm-enabled"><span>Aan</span>
         <input type="checkbox" name="a4enabled" id="a4enabled" onchange="alarmChanged(4)">
-        <br />
+        </label></div>
+        </div>
+    </section>
 
-    </div>
 
-
-    <div class="outer_frame">
-        <p>Runtime opties</p><br />
-        Tijdzone
+    <section class="outer_frame runtime-card" aria-labelledby="runtime-heading">
+        <div class="section-heading">
+            <div><p class="eyebrow">03 / DE KLOK</p><h2 id="runtime-heading">Tijd &amp; opties</h2></div>
+            <span class="section-icon" aria-hidden="true">◴</span>
+        </div>
+        <p class="section-description">De instellingen voor het ritme van je klok.</p>
+        <label class="field" for="timezone"><span>Tijdzone</span>
         <select name="timezone" id="timezone" onchange="timeZoneChanged()">
             <option>UTC-12:00</option>
             <option>UTC-11:00</option>
@@ -197,35 +282,53 @@
             <option>UTC+12:00</option>
             <option>UTC+13:00</option>
             <option>UTC+14:00</option>
-        </select><br />
-        <label><input type="checkbox" name="heartbeat" id="heartbeat" onchange="heartbeatEnableChanged()">Hartslag</label><br />
-    </div>
+        </select></label>
+        <label class="toggle-row"><span>Hartslag <small>Een subtiele puls op de klok</small></span><input type="checkbox" name="heartbeat" id="heartbeat" onchange="heartbeatEnableChanged()"></label>
+    </section>
 
-    <div class="outer_frame">
-        <p>Config</p><br />
-        Hostname
-        <input type="text" class="hn_input" id="hostname" size="10" value="wordt geladen..." onClick="this.setSelectionRange(0, this.value.length)">
-        <br />
-        NTPserver
-        <input type="text" class="ntpinput" id="ntpserver" size="10" value="wordt geladen..." onClick="this.setSelectionRange(0, this.value.length)"><br />
-        <label><input type="checkbox" name="mqttenabled" id="mqttenabled" onchange="onmqttenabledchanged()">MQTT</label>
-        <br />Server <input type="text" class="hn_input" id="mqttserver" size="10" value="Loading..." onClick="this.setSelectionRange(0, this.value.length)" disabled><br />
-        Port <input type="number" class="port_input" id="mqttport" size="10" onClick="this.setSelectionRange(0, this.value.length)" disabled><br />
-        <label><input type="checkbox" name="usemqttauthentication" id="usemqttauthentication" onchange="onusemqttauthenticationchanged()" disabled>Use Authentication</label><br />
-        Username <input type="text" class="user_input" id="mqttuser" size="10" value="Loading..." onClick="this.setSelectionRange(0, this.value.length)" disabled><br />
-        Password <input type="password" class="user_input" id="mqttpass" size="10" value="Loading..." onClick="this.setSelectionRange(0, this.value.length)" disabled on><br />
-        <label><input type="checkbox" name="mqttretained" id="mqttretained" disabled>Retained Messages</label><br /><br />
-        <button class="colorbutton" onclick="saveSettings()">Save and Restart</button>
-    </div>
-
-    <div class="outer_frame">
-        <p>Beheer</p>
-        <div class="buttondiv">
-            <button class="colorbutton" onclick="reset()">Herstarten</button>
-            <button class="colorbutton" onclick="resetWifiCredentials()">reset WiFi configuratie</button>
-            <button class="colorbutton" onclick="factoryReset()">herstel fabriekinstellingen</button>
-            <a href="upload">Click here to upload files</a>
+    <section class="outer_frame config-card" aria-labelledby="config-heading">
+        <div class="section-heading">
+            <div><p class="eyebrow">04 / VERBINDING</p><h2 id="config-heading">Configuratie</h2></div>
+            <span class="section-icon" aria-hidden="true">⌁</span>
         </div>
+        <p class="section-description">Verbind je klok met je netwerk en smart home.</p>
+        <div class="config-grid">
+            <label class="field" for="hostname"><span>Hostnaam</span>
+                <input type="text" class="hn_input" id="hostname" value="wordt geladen..." onClick="this.setSelectionRange(0, this.value.length)">
+            </label>
+            <label class="field" for="ntpserver"><span>NTP-server</span>
+                <input type="text" class="ntpinput" id="ntpserver" value="wordt geladen..." onClick="this.setSelectionRange(0, this.value.length)">
+            </label>
+        </div>
+        <label class="toggle-row mqtt-toggle"><span>MQTT <small>Verbind met je smart home</small></span><input type="checkbox" name="mqttenabled" id="mqttenabled" onchange="onmqttenabledchanged()"></label>
+        <div class="config-grid">
+            <label class="field" for="mqttserver"><span>Server</span><input type="text" class="hn_input" id="mqttserver" value="Wordt geladen..." onClick="this.setSelectionRange(0, this.value.length)" disabled></label>
+            <label class="field" for="mqttport"><span>Poort</span><input type="number" class="port_input" id="mqttport" onClick="this.setSelectionRange(0, this.value.length)" disabled></label>
+        </div>
+        <label class="check-row"><input type="checkbox" name="usemqttauthentication" id="usemqttauthentication" onchange="onusemqttauthenticationchanged()" disabled> Authenticatie gebruiken</label>
+        <div class="config-grid">
+            <label class="field" for="mqttuser"><span>Gebruikersnaam</span><input type="text" class="user_input" id="mqttuser" value="Wordt geladen..." onClick="this.setSelectionRange(0, this.value.length)" disabled></label>
+            <label class="field" for="mqttpass"><span>Wachtwoord</span><input type="password" class="user_input" id="mqttpass" value="Wordt geladen..." onClick="this.setSelectionRange(0, this.value.length)" disabled></label>
+        </div>
+        <label class="check-row"><input type="checkbox" name="mqttretained" id="mqttretained" disabled> Berichten behouden (retained)</label>
+        <button class="action-button primary-button" onclick="saveSettings()">Opslaan en herstarten <span aria-hidden="true">↗</span></button>
+    </section>
+
+    <section class="outer_frame manage-card" aria-labelledby="manage-heading">
+        <div class="section-heading">
+            <div><p class="eyebrow">05 / SYSTEEM</p><h2 id="manage-heading">Beheer</h2></div>
+            <span class="section-icon" aria-hidden="true">⚙</span>
+        </div>
+        <p class="section-description">Onderhoud en beheer je woordklok.</p>
+        <div class="action-list">
+            <button class="action-button" onclick="reset()">Herstarten <span aria-hidden="true">↗</span></button>
+            <button class="action-button" onclick="resetWifiCredentials()">WiFi-configuratie resetten <span aria-hidden="true">↗</span></button>
+            <button class="action-button danger-button" onclick="factoryReset()">Fabrieksinstellingen herstellen <span aria-hidden="true">↗</span></button>
+            <a class="upload-link" href="upload">Bestanden uploaden <span aria-hidden="true">↗</span></a>
+        </div>
+    </section>
+    </main>
+    <footer class="footer"><span>WOORDKLOK / V3</span><span>MAAK ELK MOMENT EIGEN</span></footer>
     </div>
 
     <script>
@@ -556,4 +659,5 @@
         }
     </script>
 </body>
+</html>
 </html>
