@@ -1,114 +1,125 @@
-# esp8266wordclock
-Wordclock with WS2812B RGB LED modules driven by an ESP8266 module
+# WordClock V3
 
-This is my adaptation of [thoralt's interpretation of the popular wordclock project](https://github.com/thoralt/esp8266wordclock):
-![front](https://github.com/akamming/WordclockV3/blob/master/doc/woordklok.png)
+An ESP8266 word clock with a Dutch web interface and 114 WS2812B RGB LEDs. This
+project is an adaptation of [Thoralt's ESP8266 word clock](https://github.com/thoralt/esp8266wordclock).
 
-All credits for Thoralt!!!! 
+![Word clock front](doc/woordklok.png)
 
-this fork has all the original features:
-- runs on ESP8266 (ESP-07)
-- using Arduino framework
-- 114 WS2812B LEDs 
-- WiFi connected
-- WiFiManager allows for easy configuration when WiFi network is not yet configured
-- The ESP8266's built-in SNTP client synchronizes time hourly using the configured NTP server, with European daylight saving time
-- integrated web server handles configuration interface for colors, time server etc.
-- automatic brightness using LDR 
+## Features
 
-plus several added features
-- translated to dutch
-- driven by [neopixelbus](https://github.com/Makuna/NeoPixelBus) to prevent  watchdog timer resets! This restricts the data pin to be used to be GPIO3. 
-- better stability (fixes for several exceptions)
-- added timers/alarms
-- wakeuplight function
-- nightmode
-- plugin available for [domoticz integration](https://github.com/akamming/Domoticz-WordClock) 
-- MQTT Autodiscovery for integration in Domoticz and home assistant (no need for above plugin anymore)
-- Blue correction slider to compensate for worn blue LEDs in the "het is" letters (adjustable 0-100%, scales from 1x to 5x boost)
-
-# WordClock V3 - PlatformIO Project
-
-## Prerequisites
-
-### Installing Visual Studio Code
-1. Download and install [Visual Studio Code](https://code.visualstudio.com/)
-2. Launch VSCode after installation
-
-### Installing PlatformIO Extension
-1. Open VSCode
-2. Go to Extensions (Ctrl+Shift+X)
-3. Search for "PlatformIO IDE"
-4. Install the PlatformIO IDE extension by PlatformIO
-5. Restart VSCode when prompted
+- An 11×10 letter display with four corner LEDs for individual minutes.
+- Configurable colors, brightness, night mode, animation speed and effects,
+  including Matrix, plasma, fire, stars, seasonal animations and Pong.
+- Five configurable alarms, including a wake-up effect and repeat options.
+- WiFi setup through WiFiManager and time synchronization using the ESP8266
+  SNTP client with European daylight saving time rules.
+- MQTT integration with Home Assistant discovery, optional authentication and
+  retained state messages. A separate [Domoticz plugin](https://github.com/akamming/Domoticz-WordClock)
+  is also available.
+- Blue correction for the “HET IS” LEDs, adjustable from 0% to 100%.
 
 ## Hardware
-- Wemos D1 Mini (ESP8266)
-- WS2812B LED Strip
-- Additional components as needed
 
-## Project Setup
+The configured PlatformIO target is a **Wemos D1 mini (ESP8266)**. The firmware
+uses [NeoPixelBus](https://github.com/Makuna/NeoPixelBus) to drive 114 WS2812B
+LEDs on **GPIO3 (RX)**. An LDR connected to **A0** can provide ambient-light
+readings. Use a power supply suitable for the LED installation and share its
+ground with the controller.
 
-### Opening the Project
-1. Open VSCode
-2. Click "File" → "Open Folder"
-3. Navigate to and select the WordclockV3 project folder
-4. PlatformIO will automatically detect the project and install dependencies
+Automatic brightness is implemented when `Brightness.brightnessOverride` is
+256; the web sliders select a manual value from 0 to 255 and do not provide an
+automatic setting. The LED data pin is selected in `src/main.cpp`, not in
+`include/config.h`.
 
-### Building and Uploading
+## Build and installation
 
-#### First Upload (via USB/Serial)
-1. Connect your Wemos D1 Mini to your computer via USB
-2. Open PlatformIO Terminal (Terminal → New Terminal)
-3. Run the following command:
+Open the project folder in [VS Code](https://code.visualstudio.com/) with the
+PlatformIO IDE extension, or use the PlatformIO CLI. Dependencies are declared
+in `platformio.ini`. The only configured environment is `d1_mini`.
+
+Build the firmware and the separate LittleFS image:
+
 ```bash
-pio run -e d1_mini_serial -t upload
+pio run -e d1_mini
+pio run -e d1_mini -t buildfs
 ```
 
-#### Subsequent Uploads (Over-The-Air)
-After the initial setup and when connected to WiFi:
+For the first installation, connect the D1 mini over USB and upload **both**
+the firmware and web files. Specify the serial port if it is not detected:
+
+```bash
+pio run -e d1_mini -t upload
+pio run -e d1_mini -t uploadfs
+pio device monitor -e d1_mini
+```
+
+The serial monitor runs at 115200 baud. In the PlatformIO GUI, the equivalent
+tasks are under **PROJECT TASKS → d1_mini**.
+
+After connecting to WiFi, firmware can also be uploaded using Arduino OTA.
+Enable `upload_protocol = espota` and set `upload_port` to the clock's IP
+address or resolvable hostname in `platformio.ini`, then run:
+
 ```bash
 pio run -e d1_mini -t upload
 ```
 
-#### Alternative: Using PlatformIO GUI
-1. Click the PlatformIO icon in the left sidebar
-2. Expand "PROJECT TASKS"
-3. Select your environment (d1_mini_serial or d1_mini)
-4. Click "Upload" to build and upload
-5. Click "Upload and Monitor" to upload and view serial output
+OTA listens on port 8266. The firmware currently does not configure an OTA
+password; do not enable the commented `--auth` example unless authentication
+has also been configured in the firmware.
 
-### Monitoring Serial Output
-To view debug output and logs:
-```bash
-pio device monitor
-```
+**Replacing the LittleFS image removes existing files in that filesystem**,
+including custom files and the generated `config.json` copy. Settings are
+loaded from EEPROM and also written as JSON to LittleFS. To update individual
+web files without replacing the filesystem, use the clock's `/upload` page.
 
-Or use the PlatformIO GUI: PROJECT TASKS → [environment] → Monitor
+## First use and web interface
 
-## Configuration
-- Modify `include/config.h` for pin assignments and settings
-- Update `platformio.ini` for different board configurations
-- Set your WiFi credentials in the code or use WiFiManager
-- The responsive web interface is stored separately from the firmware in LittleFS. After changing files in `data/`, upload them with `pio run -e d1_mini -t uploadfs` or use the clock's `/upload` page.
-- The home page shows the live clock, current effect and frequently used controls; the settings page contains the complete configuration. The `/upload` page is built into the firmware and remains available without the web interface files.
-- The LED preview on both pages shows the clock's 11×10 letters and four corner LEDs in their last displayed colors, updating every half second. Dim colors are brightened for readability on screen. The preview and current effect require matching firmware and web interface files.
+On first startup, or when WiFi cannot be configured, WiFiManager provides a
+configuration portal. Connect to its access point (named after the configured
+hostname; the default is `WordClock`) and enter the WiFi credentials. Find the
+clock's IP address in the serial output or your router, and open
+`http://<clock-ip>/` on the same network.
 
-## Dependencies
-All required libraries are automatically downloaded via PlatformIO when you first open the project.
+- **Home (`/`)**: live LED preview, current effect, colors, brightness and
+  night mode.
+- **Settings (`/settings.html`)**: display options, alarms, time zone, host and
+  NTP settings, MQTT and system actions. The live preview is also shown here.
+- **File upload (`/upload`)**: upload individual files to LittleFS. A successful
+  upload reports the filename and byte count. This page is built into the
+  firmware and is available even when the web files are missing.
 
-## original text readme:
+The preview displays the last output colors of all 110 letters and four corner
+LEDs, with dim colors brightened for readability. It requests updates every
+500 ms, without overlapping requests. The live preview and current-effect
+display require compatible firmware and web files.
 
-Key features:
-- runs on ESP8266 (ESP-07)
-- using Arduino framework
-- 114 WS2812B LEDs 
-- WiFi connected
-- WiFiManager allows for easy configuration when WiFi network is not yet configured
-- NTP client regularly fetches time
-- integrated web server handles configuration interface for colors, time server etc.
-- automatic brightness using LDR 
+The NTP server is configured as an IPv4 address. The time-zone selector
+changes the running clock, but the current firmware starts SNTP at UTC+1 after
+a reboot rather than restoring the saved selection. After restarting, switch
+the selector to a different zone and then back to the desired zone to apply
+it. The daylight-saving rule is European.
 
+## Network security
+
+The HTTP interface, including file upload and configuration endpoints, has no
+authentication or HTTPS. The configuration response includes the MQTT
+credentials. Arduino OTA is also unauthenticated in the current firmware.
+Use the clock only on a trusted network; do not expose these services to the
+internet.
+
+## Project layout
+
+- `src/` and `include/`: firmware, configuration, LED rendering, web server,
+  MQTT and time synchronization.
+- `data/`: LittleFS web pages, styles and scripts.
+- `platformio.ini`: board, build settings and dependencies.
+- `doc/`: photographs and illustrations.
+
+## Original project
+
+The following photographs and construction notes are from the original project;
+the screenshots show its historical interface, not the current V3 interface.
 
 ![front](https://github.com/thoralt/esp8266wordclock/blob/master/doc/exploding_letters.gif)
 ![front](https://github.com/thoralt/esp8266wordclock/blob/master/doc/IMG_5712.JPG)
