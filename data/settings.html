@@ -10,6 +10,7 @@
 <body onload="loadSettings();">
 
     <script src="jscolor.js"></script>
+    <script src="preview.js"></script>
 
     <div class="app">
     <header class="header">
@@ -287,6 +288,20 @@
             <option>UTC+14:00</option>
         </select></label>
         <label class="toggle-row"><span>Hartslag <small>Een subtiele puls op de klok</small></span><input type="checkbox" name="heartbeat" id="heartbeat" onchange="heartbeatEnableChanged()"></label>
+        <div class="led-preview-section">
+            <div class="led-preview-heading">
+                <span>LED-weergave</span>
+                <span id="led-preview-status" role="status">Verbinden...</span>
+            </div>
+            <div class="led-preview" role="img" aria-label="Actuele kleuren van de leds op de woordklok">
+                <div id="led-grid" class="led-grid"></div>
+                <span class="led-corner led-corner-top-left"></span>
+                <span class="led-corner led-corner-top-right"></span>
+                <span class="led-corner led-corner-bottom-right"></span>
+                <span class="led-corner led-corner-bottom-left"></span>
+            </div>
+            <p class="led-preview-note">Helderheid aangepast voor leesbaarheid.</p>
+        </div>
     </section>
 
     <section class="outer_frame config-card" aria-labelledby="config-heading">
@@ -659,6 +674,7 @@
 
         function loadSettings() {
             loadConfig();
+            startLedPreview();
         }
     </script>
 </body>

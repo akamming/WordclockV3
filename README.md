@@ -92,7 +92,7 @@ Or use the PlatformIO GUI: PROJECT TASKS → [environment] → Monitor
 - Set your WiFi credentials in the code or use WiFiManager
 - The responsive web interface is stored separately from the firmware in LittleFS. After changing files in `data/`, upload them with `pio run -e d1_mini -t uploadfs` or use the clock's `/upload` page.
 - The home page shows the live clock, current effect and frequently used controls; the settings page contains the complete configuration. The `/upload` page is built into the firmware and remains available without the web interface files.
-- The LED preview shows the clock's 11×10 letters and four corner LEDs in their last displayed colors, updating once per second. Dim colors are brightened for readability on screen. The preview and current effect require matching firmware and web interface files.
+- The LED preview on both pages shows the clock's 11×10 letters and four corner LEDs in their last displayed colors, updating every half second. Dim colors are brightened for readability on screen. The preview and current effect require matching firmware and web interface files.
 
 ## Dependencies
 All required libraries are automatically downloaded via PlatformIO when you first open the project.
