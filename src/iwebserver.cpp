@@ -50,7 +50,7 @@ input[type=file]{width:100%;margin-top:8px;padding:12px;border:1px solid #40505c
 button{padding:12px 16px;border:1px solid #e6bd84;border-radius:9px;background:#e6bd84;color:#202630;font:600 14px "Segoe UI",sans-serif;cursor:pointer}
 button:hover{background:#f0cfa0}a{color:#e6bd84;text-decoration:none}a:hover{text-decoration:underline}
 .links{display:flex;gap:24px;flex-wrap:wrap;margin-top:24px;font-size:13px;font-weight:600}
-.status{color:#e6bd84}footer{margin-top:30px;color:#87969e;font-size:10px;font-weight:700;letter-spacing:.12em}
+.status{color:#e6bd84;overflow-wrap:anywhere}footer{margin-top:30px;color:#87969e;font-size:10px;font-weight:700;letter-spacing:.12em}
 :focus-visible{outline:2px solid #e6bd84;outline-offset:3px}
 </style></head><body><div class="app">
 <header><div class="brand">WOORDKLOK <span>/ V3</span></div><h1>Bestanden uploaden.</h1><p>Beheer de bestanden van je woordklok.</p></header>
@@ -62,7 +62,15 @@ button:hover{background:#f0cfa0}a{color:#e6bd84;text-decoration:none}a:hover{tex
 <button type="submit">Bestand uploaden &uarr;</button></form>
 <nav class="links" aria-label="Navigatie"><a href="/">&#8592; Naar de klok</a><a href="/settings.html">Instellingen &#8599;</a></nav>
 </main><footer>WOORDKLOK / V3</footer></div>
-<script>if(location.search==='?success=1')document.getElementById('status').textContent='Bestand succesvol geüpload.';</script>
+<script>
+const params=new URLSearchParams(location.search);
+if(params.get('success')==='1'){
+  const name=params.get('name'),bytes=params.get('bytes');
+  document.getElementById('status').textContent=name!==null&&bytes!==null&&/^\d+$/.test(bytes)
+    ? 'Bestand succesvol geüpload: '+name+' ('+bytes+' bytes).'
+    : 'Bestand succesvol geüpload.';
+}
+</script>
 </body></html>)rawliteral";
 
 //---------------------------------------------------------------------------------------
@@ -199,7 +207,23 @@ void WebServerClass::finishFileUpload()
     return;
   }
   uploadCompleted = false;
-  this->server->sendHeader("Location", "/upload?success=1");
+  HTTPUpload& upload = this->server->upload();
+  String location = "/upload?success=1&name=";
+  const char hex[] = "0123456789ABCDEF";
+  for (size_t i = 0; i < upload.filename.length(); i++) {
+    uint8_t c = static_cast<uint8_t>(upload.filename[i]);
+    if ((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') ||
+        (c >= '0' && c <= '9') || c == '-' || c == '_' || c == '.' || c == '~') {
+      location += static_cast<char>(c);
+    } else {
+      location += '%';
+      location += hex[c >> 4];
+      location += hex[c & 0x0f];
+    }
+  }
+  location += "&bytes=";
+  location += String(upload.totalSize);
+  this->server->sendHeader("Location", location);
   this->server->send(303);
 }
 
