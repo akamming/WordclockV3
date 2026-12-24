@@ -30,13 +30,11 @@
 #include "config.h"
 #include <LittleFS.h>               // Filesystem
 
-// uploadform
-const char HTTP_UPLOAD_FORM[] PROGMEM = "<form method=\"post\" enctype=\"multipart/form-data\"><input type=\"file\" name=\"name\"><input class=\"button\" type=\"submit\" value=\"Upload\"></form><br /><a href=\"/\">Back to main page</a>";
-
 // HTTP Content-Type strings in PROGMEM
 const char CT_TEXT_PLAIN[] PROGMEM = "text/plain";
 const char CT_TEXT_HTML[] PROGMEM = "text/html";
 const char CT_TEXT_CSS[] PROGMEM = "text/css";
+const char CT_TEXT_JS[] PROGMEM = "application/javascript";
 const char CT_TEXT_XML[] PROGMEM = "text/xml";
 const char CT_APP_JSON[] PROGMEM = "application/json";
 const char CT_APP_OCTET[] PROGMEM = "application/octet-stream";
@@ -70,6 +68,8 @@ private:
 
   // object for uploading files
   File fsUploadFile;
+  bool uploadFailed = false;
+  bool uploadCompleted = false;
 
 
 	bool serveFile(const char url[]);
@@ -97,7 +97,7 @@ private:
   void handleSetAnimSpeed();
   void sendUploadForm();
   void handleFileUpload();
-  void sendOK();
+  void finishFileUpload();
 
 #ifdef DEBUG
   void handleShowCrashLog();

@@ -152,7 +152,7 @@ JsonDocument ConfigClass::json()
     displaymode = 3; break;
   case DisplayMode::explode:
     displaymode = 4; break;
-  case DisplayMode::wakeup:
+  case DisplayMode::plasma:
     displaymode = 5; break;
   case DisplayMode::matrix:
     displaymode = 6; break;

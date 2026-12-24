@@ -1,762 +1,93 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="nl">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="theme-color" content="#111a24">
-    <title>Woordklok Instellingen</title>
-    <link rel="stylesheet" href="index.css">
+    <title>Woordklok</title>
+    <link rel="stylesheet" href="/index.css">
+    <script src="/jscolor.js"></script>
+    <script src="/preview.js" defer></script>
+    <script src="/home.js" defer></script>
 </head>
-<body onload="loadSettings();">
-
-    <script src="jscolor.js"></script>
-
+<body>
     <div class="app">
-    <header class="header">
-        <div class="brand">
-            <span class="brand-mark" aria-hidden="true"><span></span><span></span><span></span><span></span></span>
-            <span>WOORDKLOK <span class="brand-edition">/ V3</span></span>
-        </div>
-        <div class="header-content">
-            <div>
-                <p class="eyebrow">JOUW KLOK, JOUW STIJL</p>
-                <h1>Maak de tijd van jou.</h1>
-                <p class="header-description">Alles voor jouw woordklok, op één plek.</p>
+        <header class="header">
+            <div class="brand">
+                <span class="brand-mark" aria-hidden="true"><span></span><span></span><span></span><span></span></span>
+                <span>WOORDKLOK <span class="brand-edition">/ V3</span></span>
             </div>
-            <span class="header-badge"><span aria-hidden="true"></span> BEDIENINGSPANEEL</span>
-        </div>
-    </header>
-
-    <main class="dashboard">
-    <section class="outer_frame display-card" aria-labelledby="display-heading">
-        <div class="section-heading">
-            <div><p class="eyebrow">01 / PERSONALISEER</p><h2 id="display-heading">Weergave</h2></div>
-            <span class="section-icon" aria-hidden="true">✳</span>
-        </div>
-        <p class="section-description">Geef je klok de kleuren en beweging die bij je passen.</p>
-        <div class="field-label">Kleuren</div>
-        <div class="color-grid">
-            <button id="foregroundColorButton"
-                    class="colorbutton jscolor {width:150,onFineChange:'newForeground=this.toString()',valueElement:null,value:'ffffff'}">
-                wordt geladen...
-            </button>
-            <button id="backgroundColorButton"
-                    class="colorbutton jscolor {width:150,onFineChange:'newBackground=this.toString()',valueElement:null,value:'000000'}">
-                wordt geladen...
-            </button>
-            <button id="secondsColorButton"
-                    class="colorbutton jscolor {width:150,onFineChange:'newSeconds=this.toString()',valueElement:null,value:'400020'}">
-                wordt geladen...
-            </button>
-        </div>
-        <div class="control-stack">
-        <div class="slidediv">
-            <label for="brightness">Helderheid</label>
-            <input type="range" min="0" max="255" value="125" name="brightness" id="brightness" onchange="brightnessChanged(this.value)" />
-        </div>
-        <div class="slidediv">
-            <label for="bluecorrection">Blauwe correctie</label>
-            <input type="range" min="0" max="100" value="0" name="bluecorrection" id="bluecorrection" onchange="blueCorrectionChanged(this.value)" />
-        </div>
-        <label class="field" for="displaymode"><span>Effect</span>
-        <select name="displaymode" id="displaymode" class="transitions" onchange="displayModeChanged()">
-            <option>Simpel</option>
-            <option>Zachte overgangen</option>
-            <option>Letters die naar boven vliegen</option>
-            <option>Letters die naar beneden vallen</option>
-            <option>Exploderende letters</option>
-            <option>Plasma</option>
-            <option>The Matrix</option>
-            <option>Heart</option>
-            <option>Fire</option>
-            <option>Stars</option>
-            <option>Willekeurig</option>
-            <option>Horizontale Strepen</option>
-            <option>Verticale Strepen</option>
-            <option>Willekeurige stippen</option>
-            <option>Willekeurige strepen</option>
-            <option>Draaiende lijn</option>
-            <option>Kerstboom</option>
-            <option>Jingle Bells</option>
-            <option>Vrolijk Kerstmis</option>
-            <option>Gelukkig Nieuwjaar</option>
-            <option>Pong</option>
-        </select></label>
-        <div class="slidediv">
-            <label for="animspeed">Snelheid</label>
-            <input type="range" min="1" max="100" value="50" name="animspeed" id="animspeed" onchange="animspeedChanged(this.value)" />
-        </div>
-        <label class="toggle-row"><span>Nachtstand <small>Dim de klok voor de nacht</small></span><input type="checkbox" name="nachtmodus" id="nightmode" onchange="nightmodeEnableChanged()"></label>
-        </div>
-    </section>
-
-
-    <section class="outer_frame alarm-card" aria-labelledby="alarm-heading">
-        <div class="section-heading">
-            <div><p class="eyebrow">02 / PLANNING</p><h2 id="alarm-heading">Alarmen</h2></div>
-            <span class="section-icon" aria-hidden="true">◷</span>
-        </div>
-        <p class="section-description">Stel je momenten in, van een zachte start tot een beetje extra sfeer.</p>
-        <div class="alarm-list">
-        <div class="alarm-row">
-        <span class="alarm-number">01</span>
-        <label class="alarm-field"><span>Tijd</span>
-        <input type="time" value="12:00" name="a0time" id="a0time" class="time" onchange="alarmChanged(0)" />
-        </label>
-        <label class="alarm-field"><span>Effect</span>
-        <select name="a0mode" id="a0mode" class="alarmmode" onchange="alarmChanged(0)">
-            <option>stars</option>
-            <option>matrix</option>
-            <option>plasma</option>
-            <option>fire</option>
-            <option>heart</option>
-            <option>wakeup</option>
-        </select>
-        </label>
-        <label class="alarm-field"><span>Min.</span>
-        <input type="number" value="1" name="a0duration" id="a0duration" min="0" max="60" class="duration" onchange="alarmChanged(0)" />
-        </label>
-        <label class="alarm-field"><span>Herhaal</span>
-        <select name="a0type" id="a0type" class="alarmmode" onchange="alarmChanged(0)">
-            <option>Eenmalig</option>
-            <option>Altijd</option>
-            <option>Weekend</option>
-            <option>Werkdagen</option>
-        </select>
-        </label>
-        <label class="alarm-enabled"><span>Aan</span>
-        <input type="checkbox" name="a0enabled" id="a0enabled" onchange="alarmChanged(0)">
-        </label></div>
-        <div class="alarm-row">
-        <span class="alarm-number">02</span>
-        <label class="alarm-field"><span>Tijd</span>
-        <input type="time" value="12:00" name="a1time" id="a1time" class="time" onchange="alarmChanged(1)" />
-        </label>
-        <label class="alarm-field"><span>Effect</span>
-        <select name="a1mode" id="a1mode" class="alarmmode" onchange="alarmChanged(1)">
-            <option>stars</option>
-            <option>matrix</option>
-            <option>plasma</option>
-            <option>fire</option>
-            <option>heart</option>
-            <option>wakeup</option>
-        </select>
-        </label>
-        <label class="alarm-field"><span>Min.</span>
-        <input type="number" value="1" name="a1duration" id="a1duration" min="0" max="60" class="duration" onchange="alarmChanged(1)" />
-        </label>
-        <label class="alarm-field"><span>Herhaal</span>
-        <select name="a1type" id="a1type" class="alarmmode" onchange="alarmChanged(1)">
-            <option>Eenmalig</option>
-            <option>Altijd</option>
-            <option>Weekend</option>
-            <option>Werkdagen</option>
-        </select>
-        </label>
-        <label class="alarm-enabled"><span>Aan</span>
-        <input type="checkbox" name="a1enabled" id="a1enabled" onchange="alarmChanged(1)">
-        </label></div>
-        <div class="alarm-row">
-        <span class="alarm-number">03</span>
-        <label class="alarm-field"><span>Tijd</span>
-        <input type="time" value="12:00" name="a2time" id="a2time" class="time" onchange="alarmChanged(2)" />
-        </label>
-        <label class="alarm-field"><span>Effect</span>
-        <select name="a2mode" id="a2mode" class="alarmmode" onchange="alarmChanged(2)">
-            <option>stars</option>
-            <option>matrix</option>
-            <option>plasma</option>
-            <option>fire</option>
-            <option>heart</option>
-            <option>wakeup</option>
-        </select>
-        </label>
-        <label class="alarm-field"><span>Min.</span>
-        <input type="number" value="1" name="a2duration" id="a2duration" min="0" max="60" class="duration" onchange="alarmChanged(2)" />
-        </label>
-        <label class="alarm-field"><span>Herhaal</span>
-        <select name="a2type" id="a2type" class="alarmmode" onchange="alarmChanged(2)">
-            <option>Eenmalig</option>
-            <option>Altijd</option>
-            <option>Weekend</option>
-            <option>Werkdagen</option>
-        </select>
-        </label>
-        <label class="alarm-enabled"><span>Aan</span>
-        <input type="checkbox" name="a2enabled" id="a2enabled" onchange="alarmChanged(2)">
-        </label></div>
-        <div class="alarm-row">
-        <span class="alarm-number">04</span>
-        <label class="alarm-field"><span>Tijd</span>
-        <input type="time" value="12:00" name="a3time" id="a3time" class="time" onchange="alarmChanged(3)" />
-        </label>
-        <label class="alarm-field"><span>Effect</span>
-        <select name="a3mode" id="a3mode" class="alarmmode" onchange="alarmChanged(3)">
-            <option>stars</option>
-            <option>matrix</option>
-            <option>plasma</option>
-            <option>fire</option>
-            <option>heart</option>
-            <option>wakeup</option>
-        </select>
-        </label>
-        <label class="alarm-field"><span>Min.</span>
-        <input type="number" value="1" name="a3duration" id="a3duration" min="0" max="60" class="duration" onchange="alarmChanged(3)" />
-        </label>
-        <label class="alarm-field"><span>Herhaal</span>
-        <select name="a3type" id="a3type" class="alarmmode" onchange="alarmChanged(3)">
-            <option>Eenmalig</option>
-            <option>Altijd</option>
-            <option>Weekend</option>
-            <option>Werkdagen</option>
-        </select>
-        </label>
-        <label class="alarm-enabled"><span>Aan</span>
-        <input type="checkbox" name="a3enabled" id="a3enabled" onchange="alarmChanged(3)">
-        </label></div>
-        <div class="alarm-row">
-        <span class="alarm-number">05</span>
-        <label class="alarm-field"><span>Tijd</span>
-        <input type="time" value="12:00" name="a4time" id="a4time" class="time" onchange="alarmChanged(4)" />
-        </label>
-        <label class="alarm-field"><span>Effect</span>
-        <select name="a4mode" id="a4mode" class="alarmmode" onchange="alarmChanged(4)">
-            <option>stars</option>
-            <option>matrix</option>
-            <option>plasma</option>
-            <option>fire</option>
-            <option>heart</option>
-            <option>wakeup</option>
-        </select>
-        </label>
-        <label class="alarm-field"><span>Min.</span>
-        <input type="number" value="1" name="a4duration" id="a4duration" min="0" max="60" class="duration" onchange="alarmChanged(4)" />
-        </label>
-        <label class="alarm-field"><span>Herhaal</span>
-        <select name="a4type" id="a4type" class="alarmmode" onchange="alarmChanged(4)">
-            <option>Eenmalig</option>
-            <option>Altijd</option>
-            <option>Weekend</option>
-            <option>Werkdagen</option>
-        </select>
-        </label>
-        <label class="alarm-enabled"><span>Aan</span>
-        <input type="checkbox" name="a4enabled" id="a4enabled" onchange="alarmChanged(4)">
-        </label></div>
-        </div>
-    </section>
-
-
-    <section class="outer_frame runtime-card" aria-labelledby="runtime-heading">
-        <div class="section-heading">
-            <div><p class="eyebrow">03 / DE KLOK</p><h2 id="runtime-heading">Tijd &amp; opties</h2></div>
-            <span class="section-icon" aria-hidden="true">◴</span>
-        </div>
-        <p class="section-description">De instellingen voor het ritme van je klok.</p>
-        <label class="field" for="timezone"><span>Tijdzone</span>
-        <select name="timezone" id="timezone" onchange="timeZoneChanged()">
-            <option>UTC-12:00</option>
-            <option>UTC-11:00</option>
-            <option>UTC-10:00</option>
-            <option>UTC-09:00</option>
-            <option>UTC-08:00</option>
-            <option>UTC-07:00</option>
-            <option>UTC-06:00</option>
-            <option>UTC-05:00</option>
-            <option>UTC-04:00</option>
-            <option>UTC-03:00</option>
-            <option>UTC-02:00</option>
-            <option>UTC-01:00</option>
-            <option>UTC+00:00</option>
-            <option>UTC+01:00</option>
-            <option>UTC+02:00</option>
-            <option>UTC+03:00</option>
-            <option>UTC+04:00</option>
-            <option>UTC+05:00</option>
-            <option>UTC+06:00</option>
-            <option>UTC+07:00</option>
-            <option>UTC+08:00</option>
-            <option>UTC+09:00</option>
-            <option>UTC+10:00</option>
-            <option>UTC+11:00</option>
-            <option>UTC+12:00</option>
-            <option>UTC+13:00</option>
-            <option>UTC+14:00</option>
-        </select></label>
-        <label class="toggle-row"><span>Hartslag <small>Een subtiele puls op de klok</small></span><input type="checkbox" name="heartbeat" id="heartbeat" onchange="heartbeatEnableChanged()"></label>
-        <div class="led-preview-section">
-            <div class="led-preview-heading">
-                <span>LED-weergave</span>
-                <span id="led-preview-status" role="status">Verbinden...</span>
+            <div class="header-content">
+                <div>
+                    <p class="eyebrow">JOUW KLOK, JOUW MOMENT</p>
+                    <h1>De tijd is van jou.</h1>
+                    <p class="header-description">Je woordklok, altijd dichtbij.</p>
+                </div>
+                <nav class="page-nav" aria-label="Navigatie">
+                    <a href="/" aria-current="page">Klok</a>
+                    <a href="/settings.html">Instellingen</a>
+                </nav>
             </div>
-            <div class="led-preview" role="img" aria-label="Actuele kleuren van de leds op de woordklok">
-                <div id="led-grid" class="led-grid"></div>
-                <span class="led-corner led-corner-top-left"></span>
-                <span class="led-corner led-corner-top-right"></span>
-                <span class="led-corner led-corner-bottom-right"></span>
-                <span class="led-corner led-corner-bottom-left"></span>
-            </div>
-            <p class="led-preview-note">Helderheid aangepast voor leesbaarheid.</p>
-        </div>
-    </section>
+        </header>
 
-    <section class="outer_frame config-card" aria-labelledby="config-heading">
-        <div class="section-heading">
-            <div><p class="eyebrow">04 / VERBINDING</p><h2 id="config-heading">Configuratie</h2></div>
-            <span class="section-icon" aria-hidden="true">⌁</span>
-        </div>
-        <p class="section-description">Verbind je klok met je netwerk en smart home.</p>
-        <div class="config-grid">
-            <label class="field" for="hostname"><span>Hostnaam</span>
-                <input type="text" class="hn_input" id="hostname" value="wordt geladen..." onClick="this.setSelectionRange(0, this.value.length)">
-            </label>
-            <label class="field" for="ntpserver"><span>NTP-server</span>
-                <input type="text" class="ntpinput" id="ntpserver" value="wordt geladen..." onClick="this.setSelectionRange(0, this.value.length)">
-            </label>
-        </div>
-        <label class="toggle-row mqtt-toggle"><span>MQTT <small>Verbind met je smart home</small></span><input type="checkbox" name="mqttenabled" id="mqttenabled" onchange="onmqttenabledchanged()"></label>
-        <div class="config-grid">
-            <label class="field" for="mqttserver"><span>Server</span><input type="text" class="hn_input" id="mqttserver" value="Wordt geladen..." onClick="this.setSelectionRange(0, this.value.length)" disabled></label>
-            <label class="field" for="mqttport"><span>Poort</span><input type="number" class="port_input" id="mqttport" onClick="this.setSelectionRange(0, this.value.length)" disabled></label>
-        </div>
-        <label class="check-row"><input type="checkbox" name="usemqttauthentication" id="usemqttauthentication" onchange="onusemqttauthenticationchanged()" disabled> Authenticatie gebruiken</label>
-        <div class="config-grid">
-            <label class="field" for="mqttuser"><span>Gebruikersnaam</span><input type="text" class="user_input" id="mqttuser" value="Wordt geladen..." onClick="this.setSelectionRange(0, this.value.length)" disabled></label>
-            <label class="field" for="mqttpass"><span>Wachtwoord</span><input type="password" class="user_input" id="mqttpass" value="Wordt geladen..." onClick="this.setSelectionRange(0, this.value.length)" disabled></label>
-        </div>
-        <label class="check-row"><input type="checkbox" name="mqttretained" id="mqttretained" disabled> Berichten behouden (retained)</label>
-        <button class="action-button primary-button" onclick="saveSettings()">Opslaan en herstarten <span aria-hidden="true">↗</span></button>
-    </section>
+        <main class="dashboard home-dashboard">
+            <section class="outer_frame clock-card" aria-labelledby="clock-heading">
+                <div class="section-heading">
+                    <div><p class="eyebrow">LIVE / WOORDKLOK</p><h2 id="clock-heading">Jouw klok</h2></div>
+                    <span class="section-icon" aria-hidden="true">◷</span>
+                </div>
+                <div class="led-preview-section">
+                    <div class="led-preview-heading">
+                        <span>LED-weergave</span>
+                        <span id="led-preview-status" role="status">Verbinden...</span>
+                    </div>
+                    <div class="led-preview" role="img" aria-label="Actuele kleuren van de leds op de woordklok">
+                        <div id="led-grid" class="led-grid"></div>
+                        <span class="led-corner led-corner-top-left"></span>
+                        <span class="led-corner led-corner-top-right"></span>
+                        <span class="led-corner led-corner-bottom-right"></span>
+                        <span class="led-corner led-corner-bottom-left"></span>
+                    </div>
+                    <p class="led-preview-note">Helderheid aangepast voor leesbaarheid.</p>
+                </div>
+                <div class="current-effect"><span>Nu op de klok</span><strong id="current-effect">Verbinden...</strong></div>
+            </section>
 
-    <section class="outer_frame manage-card" aria-labelledby="manage-heading">
-        <div class="section-heading">
-            <div><p class="eyebrow">05 / SYSTEEM</p><h2 id="manage-heading">Beheer</h2></div>
-            <span class="section-icon" aria-hidden="true">⚙</span>
-        </div>
-        <p class="section-description">Onderhoud en beheer je woordklok.</p>
-        <div class="action-list">
-            <button class="action-button" onclick="reset()">Herstarten <span aria-hidden="true">↗</span></button>
-            <button class="action-button" onclick="resetWifiCredentials()">WiFi-configuratie resetten <span aria-hidden="true">↗</span></button>
-            <button class="action-button danger-button" onclick="factoryReset()">Fabrieksinstellingen herstellen <span aria-hidden="true">↗</span></button>
-            <a class="upload-link" href="upload">Bestanden uploaden <span aria-hidden="true">↗</span></a>
-        </div>
-    </section>
-    </main>
-    <footer class="footer"><span>WOORDKLOK / V3</span><span>MAAK ELK MOMENT EIGEN</span></footer>
+            <section class="outer_frame quick-card" aria-labelledby="quick-heading">
+                <div class="section-heading">
+                    <div><p class="eyebrow">SNEL / BEDIENEN</p><h2 id="quick-heading">Maak het eigen</h2></div>
+                    <span class="section-icon" aria-hidden="true">✳</span>
+                </div>
+                <p class="section-description">Kies de sfeer die bij dit moment past.</p>
+                <p id="controls-status" class="controls-status" role="status">Instellingen laden...</p>
+                <fieldset id="quick-controls" disabled>
+                <legend class="visually-hidden">Snelle bediening</legend>
+                <div class="field-label">Kleuren</div>
+                <div class="color-grid">
+                    <button id="foregroundColorButton" class="colorbutton jscolor {width:150,onFineChange:'newForeground=this.toString()',valueElement:null,value:'ffffff'}">Voorgrond</button>
+                    <button id="backgroundColorButton" class="colorbutton jscolor {width:150,onFineChange:'newBackground=this.toString()',valueElement:null,value:'000000'}">Achtergrond</button>
+                    <button id="secondsColorButton" class="colorbutton jscolor {width:150,onFineChange:'newSeconds=this.toString()',valueElement:null,value:'400020'}">Seconden</button>
+                </div>
+                <div class="control-stack">
+                    <div class="slidediv"><label for="brightness">Helderheid</label><input type="range" min="0" max="255" id="brightness"></div>
+                    <label class="field" for="displaymode"><span>Gekozen effect</span>
+                        <select id="displaymode">
+                            <option>Simpel</option><option>Zachte overgangen</option>
+                            <option>Letters die naar boven vliegen</option><option>Letters die naar beneden vallen</option>
+                            <option>Exploderende letters</option><option>Plasma</option><option>The Matrix</option>
+                            <option>Heart</option><option>Fire</option><option>Stars</option><option>Willekeurig</option>
+                            <option>Horizontale Strepen</option><option>Verticale Strepen</option><option>Willekeurige stippen</option>
+                            <option>Willekeurige strepen</option><option>Draaiende lijn</option><option>Kerstboom</option>
+                            <option>Jingle Bells</option><option>Vrolijk Kerstmis</option><option>Gelukkig Nieuwjaar</option><option>Pong</option>
+                        </select>
+                    </label>
+                    <label class="toggle-row"><span>Nachtstand <small>Dim de klok voor de nacht</small></span><input type="checkbox" id="nightmode"></label>
+                </div>
+                </fieldset>
+                <a class="action-button settings-link" href="/settings.html">Alle instellingen <span aria-hidden="true">↗</span></a>
+            </section>
+        </main>
+        <footer class="footer"><span>WOORDKLOK / V3</span><span>MAAK ELK MOMENT EIGEN</span></footer>
     </div>
-
-    <script>
-        var lastBackground = '';
-        var newBackground = '';
-        var lastForeground = '';
-        var newForeground = '';
-        var lastSeconds = '';
-        var newSeconds = '';
-
-        var timer = setTimeout(sendColorTimer, 250);
-
-        function onmqttenabledchanged() {
-            if (document.getElementById('mqttenabled').checked) {
-                document.getElementById("mqttserver").disabled = false;
-                document.getElementById("mqttport").disabled = false;
-                document.getElementById("usemqttauthentication").disabled = false;
-                document.getElementById("mqttretained").disabled = false;
-
-                NewValue = true;
-                if (document.getElementById('usemqttauthentication').checked) {
-                    NewValue = false;
-                }
-                // adapt fields
-                document.getElementById("mqttuser").disabled = NewValue;
-                document.getElementById("mqttpass").disabled = NewValue;
-            } else {
-                document.getElementById("mqttserver").disabled = true;
-                document.getElementById("mqttport").disabled = true;
-                document.getElementById("usemqttauthentication").disabled = true;
-                document.getElementById("mqttretained").disabled = true;
-                document.getElementById("mqttuser").disabled = true;
-                document.getElementById("mqttpass").disabled = true;
-            }
-        }
-
-        function onusemqttauthenticationchanged() {
-            NewValue = true;
-            if (document.getElementById('usemqttauthentication').checked) {
-                NewValue = false;
-            }
-            // adapt fields
-            document.getElementById("mqttuser").disabled = NewValue;
-            document.getElementById("mqttpass").disabled = NewValue;
-        }
-
-        function heartbeatEnableChanged() {
-            var enabled = 0;
-            var heartbeatCheckbox = document.getElementById("heartbeat");
-            if (heartbeatCheckbox.checked == true) enabled = 1;
-            var xhttp = new XMLHttpRequest();
-            xhttp.open("GET", "http://" + location.hostname + "/setheartbeat?value=" + enabled, true);
-            xhttp.send();
-        }
-
-        function nightmodeEnableChanged() {
-            var enabled = 0;
-            var heartbeatCheckbox = document.getElementById("nightmode");
-            if (heartbeatCheckbox.checked == true) enabled = 1;
-            var xhttp = new XMLHttpRequest();
-            xhttp.open("GET", "http://" + location.hostname + "/setnightmode?value=" + enabled, true);
-            xhttp.send();
-        }
-
-        function displayModeChanged() {
-            var displayModeCombo = document.getElementById("displaymode");
-            var newMode = displayModeCombo.selectedIndex;
-            var xhttp = new XMLHttpRequest();
-            xhttp.open("GET", "http://" + location.hostname + "/setmode?value=" + newMode, true);
-            xhttp.send();
-        }
-
-        function timeZoneChanged() {
-            var newTimeZone;
-            var timeZoneCombo = document.getElementById("timezone");
-            switch (timeZoneCombo.selectedIndex) {
-                case 0:
-                    newTimeZone = -12; break;
-                case 1:
-                    newTimeZone = -11; break;
-                case 2:
-                    newTimeZone = -10; break;
-                case 3:
-                    newTimeZone = -9; break;
-                case 4:
-                    newTimeZone = -8; break;
-                case 5:
-                    newTimeZone = -7; break;
-                case 6:
-                    newTimeZone = -6; break;
-                case 7:
-                    newTimeZone = -5; break;
-                case 8:
-                    newTimeZone = -4; break;
-                case 9:
-                    newTimeZone = -3; break;
-                case 10:
-                    newTimeZone = -2; break;
-                case 11:
-                    newTimeZone = -1; break;
-                case 12:
-                    newTimeZone = 0; break;
-                case 13:
-                    newTimeZone = 1; break;
-                case 14:
-                    newTimeZone = 2; break;
-                case 15:
-                    newTimeZone = 3; break;
-                case 16:
-                    newTimeZone = 4; break;
-                case 17:
-                    newTimeZone = 5; break;
-                case 18:
-                    newTimeZone = 6; break;
-                case 19:
-                    newTimeZone = 7; break;
-                case 20:
-                    newTimeZone = 8; break;
-                case 21:
-                    newTimeZone = 9; break;
-                case 22:
-                    newTimeZone = 10; break;
-                case 23:
-                    newTimeZone = 11; break;
-                case 24:
-                    newTimeZone = 12; break;
-                case 25:
-                    newTimeZone = 13; break;
-                case 26:
-                    newTimeZone = 14; break;
-                default:
-                    newTimeZone = 0;
-                    break;
-            }
-            var xhttp = new XMLHttpRequest();
-            xhttp.open("GET", "http://" + location.hostname + "/settimezone?value=" + newTimeZone, true);
-            xhttp.send();
-        }
-
-        function updateButton(id, text, r, g, b) {
-            button = document.getElementById(id);
-            button.jscolor.fromRGB(r, g, b);
-            button.innerHTML = text;
-            return button.jscolor.toString();
-        }
-
-        function loadConfig() {
-            var xhttp = new XMLHttpRequest();
-            xhttp.onreadystatechange = function () {
-                if (xhttp.readyState == 4 && xhttp.status == 200) {
-                    console.log("received " + xhttp.responseText);
-                    const json = JSON.parse(xhttp.responseText);
-                    newBackground = updateButton('backgroundColorButton', 'Achtergrond', json.backgroundcolor.r, json.backgroundcolor.g, json.backgroundcolor.b);
-                    newForeground = updateButton('foregroundColorButton', 'Voorgrond', json.foregroundcolor.r, json.foregroundcolor.g, json.foregroundcolor.b);
-                    newSeconds = updateButton('secondsColorButton', 'Seconden', json.secondscolor.r, json.secondscolor.g, json.secondscolor.b);
-                    lastBackground = newBackground;
-                    lastForeground = newForeground;
-                    lastSeconds = newSeconds;
-
-                    document.getElementById('ntpserver').value = json.NTPServer;
-                    document.getElementById('hostname').value = json.hostname;
-                    document.getElementById('displaymode').selectedIndex = json.displaymode;
-                    document.getElementById('heartbeat').checked = json.heartbeat;
-                    document.getElementById('nightmode').checked = json.nightmode;
-                    document.getElementById('timezone').selectedIndex = json.timezone + 12;
-                    document.getElementById('brightness').value = json.Brightness;
-                    document.getElementById('bluecorrection').value = json.bluecorrection;
-                    document.getElementById('animspeed').value = json.animspeed;
-
-                    // get mqtt config
-                    document.getElementById('mqttenabled').checked = json.usemqtt;
-                    document.getElementById('mqttserver').value = json.mqttserver;
-                    document.getElementById('mqttport').value = +json.mqttport;
-                    document.getElementById('usemqttauthentication').checked = json.usemqttauthentication;
-                    document.getElementById('mqttuser').value = json.mqttuser;
-                    document.getElementById('mqttpass').value = json.mqttpass;
-                    document.getElementById('mqttretained').checked = json.mqttretained;
-                    onmqttenabledchanged(); // enable the correct fields
-
-                    for (let i = 0; i < 5; i++) {
-                        document.getElementById('a' + i.toString() + 'time').value = json.Alarm[i].time;
-                        document.getElementById('a' + i.toString() + 'duration').value = json.Alarm[i].duration;
-                        document.getElementById('a' + i.toString() + 'mode').value = json.Alarm[i].mode;
-                        document.getElementById('a' + i.toString() + 'enabled').checked = json.Alarm[i].enabled;
-                        document.getElementById('a' + i.toString() + 'type').value = json.Alarm[i].type;
-                    }
-                }
-            };
-            xhttp.open("GET", "http://" + location.hostname + "/getconfig", true);
-            xhttp.send();
-        }
-
-        function sendColorTimer() {
-            var update = false;
-            if (newBackground != '' && newBackground != lastBackground) {
-                lastBackground = newBackground;
-                update = true;
-            }
-            if (newForeground != '' && newForeground != lastForeground) {
-                lastForeground = newForeground;
-                update = true;
-            }
-            if (newSeconds != '' && newSeconds != lastSeconds) {
-                lastSeconds = newSeconds;
-                update = true;
-            }
-
-            if (newSeconds == '' || newBackground == '' || newForeground == '') {
-                update = false;
-            }
-
-            if (update == true) {
-                var request = "http://" + location.hostname + "/setcolor?"
-                    + "bg=" + newBackground
-                    + "&fg=" + newForeground
-                    + "&s=" + newSeconds;
-                var xhttp = new XMLHttpRequest();
-                xhttp.open("GET", request, true);
-                xhttp.send();
-            }
-
-            timer = setTimeout(sendColorTimer, 250);
-        }
-
-        function isValidIP(ip) {
-            var s = ip.split('.');
-            if (s.length != 4) return false;
-            for (var i = 0; i < 3; i++) {
-                if (s[i] == '') return false;
-                if (isNaN(s[i])) return false;
-                var n = parseInt(s[i]);
-                if (n < 0 || n > 255) return false;
-            }
-            return true;
-        }
-
-        function saveSettings() {
-            var server = document.getElementById('ntpserver').value;
-            // var hostname = document.getElementById('hostname').value;
-
-            if (!isValidIP(document.getElementById('ntpserver').value)) {
-                alert("Ongeldig IP Adres voor NTP Server!");
-                return;
-            }
-            if (!isValidIP(document.getElementById('mqttserver').value)) {
-                alert("Ongeldig IP Adres voor MQTT Server!");
-                return;
-            }
-
-            // Sending and receiving data in JSON format using POST method
-            var xhttp = new XMLHttpRequest();
-            xhttp.open("POST", "http://" + location.hostname + "/saveconfig", true);
-            xhttp.setRequestHeader("Content-Type", "application/json");
-            xhttp.onreadystatechange = function () {
-                if (xhttp.readyState === 4 && xhttp.status === 200) {
-                    alert("Config verzonden. Klok is aan het herstarten")
-                } else {
-                    if (xhttp.readyState === 4) {
-                        alert("some error sending the config (" + xhttp.status + ")");
-                    }
-                }
-            };
-            var obj = new Object();
-            obj.ntpserver = document.getElementById('ntpserver').value;
-            obj.hostname = document.getElementById('hostname').value;
-            obj.usemqtt = document.getElementById('mqttenabled').checked;
-            obj.mqttserver = document.getElementById('mqttserver').value;
-            obj.mqttport = +document.getElementById('mqttport').value;
-            obj.mqttuser = document.getElementById('mqttuser').value;
-            obj.mqttpass = document.getElementById('mqttpass').value;
-            obj.mqttretained = document.getElementById('mqttretained').checked;
-            obj.usemqttauthentication = document.getElementById('usemqttauthentication').checked;
-
-            var data = JSON.stringify(obj);
-            xhttp.send(data);
-        }
-
-        function reset() {
-            var xhttp = new XMLHttpRequest();
-            xhttp.open("GET", "http://" + location.hostname + "/reset", true);
-            xhttp.send();
-        }
-
-        function resetWifiCredentials() {
-            var xhttp = new XMLHttpRequest();
-            xhttp.open("GET", "http://" + location.hostname + "/resetwificredentials", true);
-            xhttp.send();
-        }
-
-        function factoryReset() {
-            var xhttp = new XMLHttpRequest();
-            xhttp.open("GET", "http://" + location.hostname + "/factoryreset", true);
-            xhttp.send();
-        }
-
-        function brightnessChanged(slidevalue) {
-            var xhttp = new XMLHttpRequest();
-            xhttp.open("GET", "http://" + location.hostname + "/setbrightness?value=" + slidevalue, true);
-            xhttp.send();
-        }
-
-        function blueCorrectionChanged(slidevalue) {
-            var xhttp = new XMLHttpRequest();
-            xhttp.open("GET", "http://" + location.hostname + "/setbluecorrection?value=" + slidevalue, true);
-            xhttp.send();
-        }
-
-        function animspeedChanged(slidevalue) {
-            var xhttp = new XMLHttpRequest();
-            xhttp.open("GET", "http://" + location.hostname + "/setanimspeed?value=" + slidevalue, true);
-            xhttp.send();
-        }
-
-        function alarmChanged(index) {
-            var xhttp = new XMLHttpRequest();
-            var time = document.getElementById('a' + index.toString() + 'time').value;
-            var mode = document.getElementById('a' + index.toString() + 'mode').value;
-            var type = document.getElementById('a' + index.toString() + 'type').value;
-            var duration = document.getElementById('a' + index.toString() + 'duration').value;
-            var enabled = "off";
-            if (document.getElementById('a' + index.toString() + 'enabled').checked == true) enabled = "on";
-            xhttp.open("GET", "http://" + location.hostname + "/setalarm?number=" + index.toString() + "&time=" + time + "&mode=" + mode + "&enabled=" + enabled + "&duration=" + duration + "&type=" + type, true);
-            xhttp.send();
-        }
-
-        function startLedPreview() {
-            var grid = document.getElementById('led-grid');
-            var pixels = [];
-            var status = document.getElementById('led-preview-status');
-            var pending = false;
-            var letters = [
-                'HETEISGVIJF',
-                'TIENSWZVOOR',
-                'OVERMTKWART',
-                'HALFSPHOVER',
-                'VOORTHGEENS',
-                'TWEEPVCDRIE',
-                'VIERVIJFZES',
-                'ZEVENONEGEN',
-                'ACHTIENSELF',
-                'TWAALFBFUUR'
-            ].join('');
-
-            for (var i = 0; i < letters.length; i++) {
-                var pixel = document.createElement('span');
-                pixel.className = 'led-pixel';
-                pixel.textContent = letters[i];
-                grid.appendChild(pixel);
-                pixels.push(pixel);
-            }
-            pixels = pixels.concat(Array.from(document.querySelectorAll('.led-corner')));
-
-            function setStatus(message) {
-                if (status.textContent !== message) status.textContent = message;
-            }
-
-            function previewChannel(value, scale) {
-                var linear = value * scale / 255;
-                var srgb = linear <= 0.0031308
-                    ? linear * 12.92
-                    : 1.055 * Math.pow(linear, 1 / 2.4) - 0.055;
-                return Math.round(srgb * 255);
-            }
-
-            function update() {
-                if (pending) return;
-                pending = true;
-                var request = new XMLHttpRequest();
-                request.open('GET', '/ledstate', true);
-                request.responseType = 'arraybuffer';
-                request.timeout = 3000;
-                request.onload = function () {
-                    if (request.status !== 200 || !request.response || request.response.byteLength !== pixels.length * 3) {
-                        setStatus('Niet beschikbaar');
-                        return;
-                    }
-                    var colors = new Uint8Array(request.response);
-                    var max = 0;
-                    for (var i = 0; i < colors.length; i++) {
-                        if (colors[i] > max) max = colors[i];
-                    }
-                    var scale = max > 0 && max < 128 ? 128 / max : 1;
-                    for (var i = 0; i < pixels.length; i++) {
-                        var offset = i * 3;
-                        var color = 'rgb('
-                            + previewChannel(colors[offset], scale) + ','
-                            + previewChannel(colors[offset + 1], scale) + ','
-                            + previewChannel(colors[offset + 2], scale) + ')';
-                        if (i < letters.length) {
-                            pixels[i].style.color = color === 'rgb(0,0,0)' ? '#3d4a4e' : color;
-                        } else {
-                            pixels[i].style.backgroundColor = color;
-                        }
-                    }
-                    setStatus('Live');
-                };
-                request.onerror = request.ontimeout = function () {
-                    setStatus('Niet beschikbaar');
-                };
-                request.onloadend = function () {
-                    pending = false;
-                };
-                request.send();
-            }
-
-            update();
-            setInterval(update, 1000);
-        }
-
-        function loadSettings() {
-            loadConfig();
-            startLedPreview();
-        }
-    </script>
 </body>
-</html>
 </html>

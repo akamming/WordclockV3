@@ -70,6 +70,7 @@ public:
 	void process();
 	void setBrightness(int brightness);
 	void setMode(DisplayMode newMode);
+	DisplayMode getMode() const { return mode; }
 	void show();
 	bool getDisplayedColors(uint8_t *colors) const;
 

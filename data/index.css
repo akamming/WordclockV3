@@ -132,6 +132,28 @@ h1 {
     background: var(--accent);
 }
 
+.page-nav {
+    display: flex;
+    gap: 8px;
+    padding: 5px;
+    border: 1px solid var(--card-border);
+    border-radius: 100px;
+}
+
+.page-nav a {
+    padding: 9px 16px;
+    border-radius: 100px;
+    color: var(--muted);
+    font-size: 13px;
+    font-weight: 600;
+    text-decoration: none;
+}
+
+.page-nav a:hover, .page-nav a[aria-current="page"] {
+    background: #34434c;
+    color: var(--text);
+}
+
 .dashboard {
     display: grid;
     grid-template-columns: repeat(12, minmax(0, 1fr));
@@ -153,6 +175,26 @@ h1 {
 .runtime-card { grid-column: span 3; }
 .config-card { grid-column: span 6; }
 .manage-card { grid-column: span 3; }
+.home-dashboard { max-width: 1100px; margin: 0 auto; }
+.clock-card, .quick-card { grid-column: span 6; }
+.clock-card .led-preview { max-width: 440px; }
+.clock-card .led-pixel { font-size: clamp(8px, 6cqw, 23px); }
+.clock-card .led-preview-section { margin-top: 20px; }
+.current-effect {
+    display: flex;
+    justify-content: space-between;
+    gap: 16px;
+    margin-top: 22px;
+    padding-top: 18px;
+    border-top: 1px solid #3b4a55;
+    color: var(--muted);
+    font-size: 13px;
+}
+.current-effect strong { color: var(--text); text-align: right; }
+.controls-status { min-height: 1.5em; color: var(--accent); font-size: 12px; }
+.quick-card fieldset { margin: 0; padding: 0; border: 0; min-width: 0; }
+.visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.settings-link { margin-top: 26px; text-decoration: none; }
 
 .section-heading {
     display: flex;
@@ -508,6 +550,10 @@ input[type="checkbox"] {
         margin-top: 52px;
     }
     .header-badge {
+        margin-top: 22px;
+    }
+    .page-nav {
+        display: inline-flex;
         margin-top: 22px;
     }
     .dashboard {

@@ -35,6 +35,36 @@
 #define GETCONFIGMESSAGESIZE 2000
 #define INFOMESSAGESIZE 600
 
+const char HTTP_UPLOAD_PAGE[] PROGMEM = R"rawliteral(<!DOCTYPE html>
+<html lang="nl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#111a24"><title>Bestanden uploaden | Woordklok</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#111a24;color:#f5f2e9;font:15px/1.5 "Segoe UI","Helvetica Neue",Helvetica,sans-serif}
+.app{max-width:920px;margin:auto;padding:30px clamp(20px,4vw,48px)}
+.brand{font-size:12px;font-weight:750;letter-spacing:.16em}.brand span{color:#a4b1b8}
+header{padding-bottom:42px}h1{margin:72px 0 10px;font-size:clamp(36px,5vw,58px);font-weight:500;letter-spacing:-.055em;line-height:1.08}
+p{color:#a4b1b8}.card{padding:clamp(22px,3vw,34px);border:1px solid #344451;border-radius:18px;background:#1c2834}
+.eyebrow{color:#e6bd84;font-size:10px;font-weight:700;letter-spacing:.16em}h2{font-size:25px;font-weight:550;letter-spacing:-.035em;margin:0}
+form{display:grid;gap:18px;margin-top:24px}label{font-size:12px;font-weight:600;color:#c5ced1}
+input[type=file]{width:100%;margin-top:8px;padding:12px;border:1px solid #40505c;border-radius:9px;background:#15212b;color:#f5f2e9}
+button{padding:12px 16px;border:1px solid #e6bd84;border-radius:9px;background:#e6bd84;color:#202630;font:600 14px "Segoe UI",sans-serif;cursor:pointer}
+button:hover{background:#f0cfa0}a{color:#e6bd84;text-decoration:none}a:hover{text-decoration:underline}
+.links{display:flex;gap:24px;flex-wrap:wrap;margin-top:24px;font-size:13px;font-weight:600}
+.status{color:#e6bd84}footer{margin-top:30px;color:#87969e;font-size:10px;font-weight:700;letter-spacing:.12em}
+:focus-visible{outline:2px solid #e6bd84;outline-offset:3px}
+</style></head><body><div class="app">
+<header><div class="brand">WOORDKLOK <span>/ V3</span></div><h1>Bestanden uploaden.</h1><p>Beheer de bestanden van je woordklok.</p></header>
+<main class="card"><div class="eyebrow">SYSTEEM / BESTANDEN</div><h2>Upload een bestand</h2>
+<p>Upload bestanden voor de webinterface, zoals index.html, settings.html, index.css en scripts.</p>
+<p class="status" id="status" role="status"></p>
+<form action="/upload" method="post" enctype="multipart/form-data">
+<label for="file">Kies een bestand<input id="file" type="file" name="name" required></label>
+<button type="submit">Bestand uploaden &uarr;</button></form>
+<nav class="links" aria-label="Navigatie"><a href="/">&#8592; Naar de klok</a><a href="/settings.html">Instellingen &#8599;</a></nav>
+</main><footer>WOORDKLOK / V3</footer></div>
+<script>if(location.search==='?success=1')document.getElementById('status').textContent='Bestand succesvol geüpload.';</script>
+</body></html>)rawliteral";
+
 //---------------------------------------------------------------------------------------
 // global instance
 //---------------------------------------------------------------------------------------
@@ -106,7 +136,7 @@ void WebServerClass::begin()
   this->server->on("/setalarm", std::bind(&WebServerClass::handleSetAlarm, this));
   this->server->on("/sethostname", std::bind(&WebServerClass::handleSetHostname, this));
   this->server->on("/upload", HTTP_GET, std::bind(&WebServerClass::sendUploadForm, this));  
-  this->server->on("/upload", HTTP_POST, std::bind(&WebServerClass::sendOK, this), std::bind(&WebServerClass::handleFileUpload, this));
+  this->server->on("/upload", HTTP_POST, std::bind(&WebServerClass::finishFileUpload, this), std::bind(&WebServerClass::handleFileUpload, this));
 
 
 #ifdef DEBUG
@@ -150,20 +180,27 @@ void WebServerClass::handleLedState()
   }
 
   this->server->sendHeader("Cache-Control", "no-store");
+  this->server->sendHeader("X-Display-Mode", String(static_cast<int>(LED.getMode())));
   this->server->send(200, "application/octet-stream", colors, sizeof(colors));
 }
 
 //---------------------------------------------------------------------------------------
-// sendOK
+// finishFileUpload
 //
 // Sends 200 code to user
 //
 //---------------------------------------------------------------------------------------
-void WebServerClass::sendOK()
+void WebServerClass::finishFileUpload()
 {
-  Serial.println(F("sendOK"));
-
-  this->server->send(200);       //Response to the HTTP request
+  if (uploadFailed || !uploadCompleted) {
+    uploadFailed = false;
+    uploadCompleted = false;
+    this->server->send(500, FPSTR(CT_TEXT_PLAIN), F("Upload mislukt: bestand kon niet worden opgeslagen."));
+    return;
+  }
+  uploadCompleted = false;
+  this->server->sendHeader("Location", "/upload?success=1");
+  this->server->send(303);
 }
 
 //---------------------------------------------------------------------------------------
@@ -176,7 +213,7 @@ void WebServerClass::sendUploadForm()
 {
   Serial.println(F("sendUploadForm"));
 
-  this->server->send(200, "text/html", (String("Use this form to upload index.html, favicon.ico and index.css<BR /><BR />")+String(HTTP_UPLOAD_FORM)).c_str());       //Response to the HTTP request
+  this->server->send_P(200, CT_TEXT_HTML, HTTP_UPLOAD_PAGE);
 }
 
 //---------------------------------------------------------------------------------------
@@ -188,6 +225,8 @@ void WebServerClass::sendUploadForm()
 void WebServerClass::handleFileUpload(){ // upload a new file to the LittleFS
   HTTPUpload& upload = this->server->upload();
   if(upload.status == UPLOAD_FILE_START){
+    uploadFailed = false;
+    uploadCompleted = false;
     Serial.println(F("Upload file start"));
     String filename = upload.filename;
     if(!filename.startsWith("/")) filename = "/"+filename;
@@ -195,27 +234,30 @@ void WebServerClass::handleFileUpload(){ // upload a new file to the LittleFS
     Serial.println(F("HandleFileUpload Name ")+filename);
     fsUploadFile = LittleFS.open(filename, "w");            // Open the file for writing in LittleFS (create if it doesn't exist)
     if (!fsUploadFile) {
-      this->server->send(500, FPSTR(CT_TEXT_PLAIN), F("500: couldn't create file"));
+      uploadFailed = true;
+      Serial.println(F("Upload failed: couldn't create file"));
     }
     filename = String();
   } else if(upload.status == UPLOAD_FILE_WRITE){
     Serial.println(F("Upload file write"));
-    if(fsUploadFile)
-      fsUploadFile.write(upload.buf, upload.currentSize); // Write the received bytes to the file
+    if(fsUploadFile && fsUploadFile.write(upload.buf, upload.currentSize) != upload.currentSize) {
+      uploadFailed = true;
+      Serial.println(F("Upload failed: couldn't write file"));
+    }
   } else if(upload.status == UPLOAD_FILE_END){
     Serial.println(F("Upload file end"));
     if(fsUploadFile) {                                    // If the file was successfully created
       fsUploadFile.close();                               // Close the file again
       Serial.print(F("handleFileUpload Size: ")); 
       Serial.println(upload.totalSize);
-      // server.send(200, "text/plain", "File succesfully uploaded");
-      this->server->send(200, "text/html", (String(upload.filename)+
-                                      String(" succesfully uploaded (")+
-                                      String(upload.totalSize)+String(" bytes), do you want to upload another file?<BR /><BR />")+
-                                      String(HTTP_UPLOAD_FORM)).c_str()); // send form to upload another file
+      uploadCompleted = !uploadFailed;
     } else {
-      this->server->send(500, FPSTR(CT_TEXT_PLAIN), F("500: couldn't create file"));
+      uploadFailed = true;
     }
+  } else if (upload.status == UPLOAD_FILE_ABORTED) {
+    if (fsUploadFile) fsUploadFile.close();
+    uploadFailed = true;
+    Serial.println(F("Upload aborted"));
   }
 }
 
@@ -278,6 +320,7 @@ bool WebServerClass::serveFile(const char url[])
     if (this->server->hasArg("download")) this->server->streamFile(file, FPSTR(CT_APP_OCTET));
 		else if (this->endsWith(path,".htm") or this->endsWith(path,".html")) this->server->streamFile(file, FPSTR(CT_TEXT_HTML));
     else if (this->endsWith(path,".css") ) this->server->streamFile(file, FPSTR(CT_TEXT_CSS));
+    else if (this->endsWith(path,".js") ) this->server->streamFile(file, FPSTR(CT_TEXT_JS));
     else if (this->endsWith(path,".png") ) this->server->streamFile(file, FPSTR(CT_IMAGE_PNG));
     else if (this->endsWith(path,".gif") ) this->server->streamFile(file, FPSTR(CT_IMAGE_GIF));
     else if (this->endsWith(path,".jpg") ) this->server->streamFile(file, FPSTR(CT_IMAGE_JPEG));
