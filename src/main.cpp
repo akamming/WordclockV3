@@ -84,8 +84,7 @@ bool NTPTimeAcquired=false;
 // Loop logic related variables
 //---------------------------------------------------------------------------------------
 unsigned long NextTick = 0;
-uint8_t alarmstate = 255; // 255 means no triggered alarm, otherwise holds the currently active alarm
-AlarmType alarmtype; // holds the current alarm type
+bool alarmWasActive[5] = {};
 
 //---------------------------------------------------------------------------------------
 // timestamp()
@@ -301,7 +300,7 @@ void setup()
   
   // NTP
 	Serial.println("Starting NTP module");
-	NTP.begin(Config.ntpserver, NtpCallback, 1, true);
+	NTP.begin(Config.ntpserver, NtpCallback, Config.timeZone, true);
 
 	// web server
 	Serial.println("Starting HTTP server");
@@ -382,69 +381,27 @@ void loop()
       // overrule any of the above in case of configured alarms
       for (int i=0;i<5;i++)
       {
-        if (Config.alarm[i].enabled) {
-          unsigned long StartTime=timestamp(Config.alarm[i].h,Config.alarm[i].m,0,0);
-          unsigned long EndTime=StartTime+Config.alarm[i].duration*60000;  // Duration is in minutes, 1 min = 60.000 msec.
-
-          if (EndTime<24*3600*1000) { // EndTime is the same day
-            if (CurrentTime>=StartTime && CurrentTime<EndTime && ( Config.alarm[i].type==AlarmType::always || 
-                                                                   Config.alarm[i].type==AlarmType::oneoff || 
-                                                                  (Config.alarm[i].type==AlarmType::weekend && (NTP.weekday==0 || NTP.weekday==6)) ||
-                                                                  (Config.alarm[i].type==AlarmType::workingdays && NTP.weekday>0 && NTP.weekday<6)))
-            {
-              Config.nightmode=false;
-              LED.setMode(Config.alarm[i].mode);
-              // Prevent division by zero if duration is 0
-              if(EndTime > StartTime) {
-                LED.AlarmProgress=(float) (CurrentTime-StartTime) / (float) (EndTime-StartTime);
-              } else {
-                LED.AlarmProgress=0.0f;
-              }
-              AlarmInProgress=true;
-              alarmstate=i;
-              alarmtype=Config.alarm[i].type;
-            }
-          } else { // Endtime is the next day, in which case we have to handle the rollover at 0.00, so check for every start en endtime if it's the correct working day
-            if (   (CurrentTime>StartTime && ( Config.alarm[i].type==AlarmType::always || // always 
-                                             Config.alarm[i].type==AlarmType::oneoff ||  // always
-                                            (Config.alarm[i].type==AlarmType::weekend && (NTP.weekday==0 || NTP.weekday==6)) || // Starttime in the evenings only on saturday and sunday
-                                            (Config.alarm[i].type==AlarmType::workingdays && NTP.weekday>0 && NTP.weekday<6) ) ) // Starttime in the week only from mon-fri
-                || (CurrentTime<EndTime-24*3600*1000 && ( Config.alarm[i].type==AlarmType::always || // always 
-                                                          Config.alarm[i].type==AlarmType::oneoff ||  // always
-                                                         (Config.alarm[i].type==AlarmType::weekend && (NTP.weekday==0 || NTP.weekday==6)) || // endtime in morning can only be sunday and monday morning
-                                                         (Config.alarm[i].type==AlarmType::workingdays && NTP.weekday>1 && NTP.weekday<7))) ) // endtime in morning can only be tue-sat
-            {
-              Config.nightmode=false;
-              LED.setMode(Config.alarm[i].mode);
-              alarmstate=i;
-              alarmtype=Config.alarm[i].type;
-              // Prevent division by zero if duration is 0
-              if(EndTime > StartTime) {
-                if (CurrentTime>StartTime) {
-                  LED.AlarmProgress=(float)(CurrentTime-StartTime)/(float)(EndTime-StartTime);
-                } else {
-                  LED.AlarmProgress=(float)(CurrentTime+24*3600*1000-StartTime)/(float)(EndTime-StartTime);
-                }
-              } else {
-                LED.AlarmProgress=0.0f;
-              }
-              AlarmInProgress=true;
-            }
-          }
+        t_alarm &alarm = Config.alarm[i];
+        AlarmScheduleResult result = {false, 0.0f};
+        if (alarm.enabled && NTPTimeAcquired) {
+          result = alarmSchedule(alarm.type, alarm.h, alarm.m, alarm.duration,
+                                 NTP.weekday, CurrentTime);
+        }
+        if (oneOffAlarmFinished(alarmWasActive[i], result.active, alarm.enabled, alarm.type)) {
+          Serial.printf("Deactivating alarm %i\r\n", i);
+          alarm.enabled = false;
+          Config.saveDelayed();
+        }
+        if (result.active) {
+          Config.nightmode = false;
+          LED.setMode(alarm.mode);
+          LED.AlarmProgress = result.progress;
+          AlarmInProgress = true;
         }
       }
 
       if (not AlarmInProgress)
       {
-        // Check if we have to deactivate a one-off alarm
-        if (alarmstate!=255) {
-          if (Config.alarm[alarmstate].type==AlarmType::oneoff) {
-            Serial.printf("Deactivating alarm %i\r\n",alarmstate);
-            Config.alarm[alarmstate].enabled=false;
-            Config.saveDelayed();
-            alarmstate=255;
-          }
-        }
         // display hourglass until time acquired from NTP Server
         if (NTPTimeAcquired){
           if (RecoverFromException) {

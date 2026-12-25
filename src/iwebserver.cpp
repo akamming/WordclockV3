@@ -287,25 +287,6 @@ void WebServerClass::handleFileUpload(){ // upload a new file to the LittleFS
 
 
 //---------------------------------------------------------------------------------------
-// endsWith
-//
-// checks if strings ends with another string
-//
-// -> filename: name of the file
-// <- HTML content type matching file extension
-//---------------------------------------------------------------------------------------
-bool WebServerClass::endsWith(const char* what, const char* withwhat)
-{
-    int l1 = strlen(withwhat);
-    int l2 = strlen(what);
-    if (l1 > l2)
-        return 0;
-
-    return strcmp(withwhat, what + (l2 - l1)) == 0;
-}
-
-
-//---------------------------------------------------------------------------------------
 // process
 //
 // Must be called repeatedly from main loop
@@ -331,29 +312,24 @@ bool WebServerClass::serveFile(const char url[])
 {
 	Serial.printf("WebServerClass::serveFile(): %s\n\rE",url);
 
-  char path[50];
-  
-	if (url[strlen(url)-1]=='/') {
-		sprintf (path,"%sindex.html",url);
-	} else {
-    sprintf(path,"%s",url);
-	}
+  String path(url);
+  if (path.endsWith("/")) path += "index.html";
 	if (LittleFS.exists(path))
 	{
 		File file = LittleFS.open(path, "r");
     if (this->server->hasArg("download")) this->server->streamFile(file, FPSTR(CT_APP_OCTET));
-		else if (this->endsWith(path,".htm") or this->endsWith(path,".html")) this->server->streamFile(file, FPSTR(CT_TEXT_HTML));
-    else if (this->endsWith(path,".css") ) this->server->streamFile(file, FPSTR(CT_TEXT_CSS));
-    else if (this->endsWith(path,".js") ) this->server->streamFile(file, FPSTR(CT_TEXT_JS));
-    else if (this->endsWith(path,".png") ) this->server->streamFile(file, FPSTR(CT_IMAGE_PNG));
-    else if (this->endsWith(path,".gif") ) this->server->streamFile(file, FPSTR(CT_IMAGE_GIF));
-    else if (this->endsWith(path,".jpg") ) this->server->streamFile(file, FPSTR(CT_IMAGE_JPEG));
-    else if (this->endsWith(path,".ico") ) this->server->streamFile(file, FPSTR(CT_IMAGE_ICON));
-    else if (this->endsWith(path,".xml") ) this->server->streamFile(file, FPSTR(CT_TEXT_XML));
-    else if (this->endsWith(path,".pdf") ) this->server->streamFile(file, FPSTR(CT_APP_PDF));
-    else if (this->endsWith(path,".zip") ) this->server->streamFile(file, FPSTR(CT_APP_ZIP));
-    else if (this->endsWith(path,".gz") ) this->server->streamFile(file, FPSTR(CT_APP_GZIP));
-    else if (this->endsWith(path,".json") ) this->server->streamFile(file, FPSTR(CT_APP_JSON));
+		else if (path.endsWith(".htm") || path.endsWith(".html")) this->server->streamFile(file, FPSTR(CT_TEXT_HTML));
+    else if (path.endsWith(".css")) this->server->streamFile(file, FPSTR(CT_TEXT_CSS));
+    else if (path.endsWith(".js")) this->server->streamFile(file, FPSTR(CT_TEXT_JS));
+    else if (path.endsWith(".png")) this->server->streamFile(file, FPSTR(CT_IMAGE_PNG));
+    else if (path.endsWith(".gif")) this->server->streamFile(file, FPSTR(CT_IMAGE_GIF));
+    else if (path.endsWith(".jpg")) this->server->streamFile(file, FPSTR(CT_IMAGE_JPEG));
+    else if (path.endsWith(".ico")) this->server->streamFile(file, FPSTR(CT_IMAGE_ICON));
+    else if (path.endsWith(".xml")) this->server->streamFile(file, FPSTR(CT_TEXT_XML));
+    else if (path.endsWith(".pdf")) this->server->streamFile(file, FPSTR(CT_APP_PDF));
+    else if (path.endsWith(".zip")) this->server->streamFile(file, FPSTR(CT_APP_ZIP));
+    else if (path.endsWith(".gz")) this->server->streamFile(file, FPSTR(CT_APP_GZIP));
+    else if (path.endsWith(".json")) this->server->streamFile(file, FPSTR(CT_APP_JSON));
      else this->server->streamFile(file, FPSTR(CT_TEXT_PLAIN));
 		file.close();
 		return true;
@@ -785,19 +761,8 @@ void WebServerClass::handleNotFound()
   // first, try to serve the requested file from flash
   if (!serveFile(this->server->uri().c_str()))
   {
-    // create 404 message if no file was found for this URI
-    char message[1000];
-    sprintf(message,"<html><body>File Not Found<br><br>URI: %s<br>Method: %s<br>Arguments %d<br>Upload page: <a href=\"/upload\">/upload</a><br>",
-      this->server->uri().c_str(), this->server->method() == HTTP_GET ? "GET" : "POST",
-      this->server->args());
-    for (uint8_t i = 0; i < this->server->args(); i++)
-    {
-      char buf[100];
-      sprintf(buf," %s,%s<br>",this->server->argName(i).c_str(),this->server->arg(i).c_str());
-      strcat (message,buf);
-    }
-    strcat(message,"</body></html>");
-    this->server->send(404, "text/html", message);
+    this->server->send(404, "text/html",
+      F("<html><body>File Not Found<br>Upload page: <a href=\"/upload\">/upload</a></body></html>"));
   }
 }
 
@@ -988,11 +953,21 @@ void WebServerClass::handleSaveConfig()
     this->server->send(500, "text/plain", Message.c_str());
     return;
   } else {
+    const char* hostname = json["hostname"].as<const char*>();
+    const char* mqttserver = json["mqttserver"].as<const char*>();
+    const char* mqttuser = json["mqttuser"].as<const char*>();
+    const char* mqttpass = json["mqttpass"].as<const char*>();
+    if (!hostname || !mqttserver || !mqttuser || !mqttpass ||
+        strlen(hostname) >= CONFIGSTRINGSIZE || strlen(mqttserver) >= CONFIGSTRINGSIZE ||
+        strlen(mqttuser) >= CONFIGSTRINGSIZE || strlen(mqttpass) >= CONFIGSTRINGSIZE) {
+      this->server->send(400, FPSTR(CT_TEXT_PLAIN), F("Invalid or oversized configuration string"));
+      return;
+    }
     //save the custom parameters to FS
     Serial.println(F("saving config"));
 
     // hostname
-    strncpy(Config.hostname,json["hostname"],CONFIGSTRINGSIZE);
+    strcpy(Config.hostname, hostname);
     // ntp server    
     IPAddress ip;
 		if (ip.fromString(String(json["ntpserver"])))
@@ -1004,18 +979,13 @@ void WebServerClass::handleSaveConfig()
 			NTP.setServer(ip);
 		}
 
-    // Check if password was changed
-    if (json["mqttpass"]=="*****") {
-      json["mqttpass"]=Config.mqttpass;
-    }
-
     // mqttsettings
     Config.usemqtt=json["usemqtt"];
     Config.usemqttauthentication=json["usemqttauthentication"];
-    strncpy(Config.mqttserver,json["mqttserver"],CONFIGSTRINGSIZE);
+    strcpy(Config.mqttserver, mqttserver);
     Config.mqttport=json["mqttport"];
-    strncpy(Config.mqttuser,json["mqttuser"],CONFIGSTRINGSIZE);
-    strncpy(Config.mqttpass,json["mqttpass"],CONFIGSTRINGSIZE);
+    strcpy(Config.mqttuser, mqttuser);
+    if (strcmp(mqttpass, "*****") != 0) strcpy(Config.mqttpass, mqttpass);
     Config.mqttpersistence=json["mqttretained"];
 
     Config.save();
@@ -1071,9 +1041,10 @@ void WebServerClass::handleSetHeartbeat()
 //---------------------------------------------------------------------------------------
 void WebServerClass::handleSetAlarm()
 {
-  if (this->server->hasArg("number")) {
-    
-    int i = this->server->arg("number").toInt();
+  String number = this->server->arg("number");
+  if (this->server->hasArg("number") && number.length() == 1 &&
+      number[0] >= '0' && number[0] <= '4') {
+    int i = number[0] - '0';
 
     if (this->server->hasArg("time")) {
       // set time
@@ -1126,7 +1097,8 @@ void WebServerClass::handleSetAlarm()
     
     this->server->send(200, FPSTR(CT_TEXT_PLAIN), FPSTR(HTTP_OK));
   } else {
-    this->server->send(200, FPSTR(CT_TEXT_PLAIN), F("invalid arg"));
+    this->server->send(400, FPSTR(CT_TEXT_PLAIN), F("Invalid alarm number"));
+    return;
   }
 
   Config.saveDelayed();
@@ -1144,7 +1116,12 @@ void WebServerClass::handleSetHostname()
 {
   if(this->server->hasArg("value"))
   {
-    strncpy(Config.hostname,this->server->arg("value").c_str(),25);
+    String hostname = this->server->arg("value");
+    if (hostname.length() >= CONFIGSTRINGSIZE) {
+      this->server->send(400, FPSTR(CT_TEXT_PLAIN), F("Hostname too long"));
+      return;
+    }
+    strcpy(Config.hostname, hostname.c_str());
     MQTT.PublishStatus("offline");
 
     Config.save();

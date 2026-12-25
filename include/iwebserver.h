@@ -73,7 +73,6 @@ private:
 
 
 	bool serveFile(const char url[]);
-  bool endsWith(const char* what, const char* withwhat);
 	void handleSaveConfig();
 	void handleLoadConfig();
 	void handleSetColor();

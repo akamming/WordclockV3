@@ -94,11 +94,8 @@ LEDs, with dim colors brightened for readability. It requests updates every
 500 ms, without overlapping requests. The live preview and current-effect
 display require compatible firmware and web files.
 
-The NTP server is configured as an IPv4 address. The time-zone selector
-changes the running clock, but the current firmware starts SNTP at UTC+1 after
-a reboot rather than restoring the saved selection. After restarting, switch
-the selector to a different zone and then back to the desired zone to apply
-it. The daylight-saving rule is European.
+The NTP server is configured as an IPv4 address. The selected time zone is
+restored after a reboot. The daylight-saving rule is European.
 
 ## Network security
 

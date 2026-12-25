@@ -20,6 +20,8 @@
 
 #include <IPAddress.h>
 #include <ArduinoJson.h>
+#include "alarm_schedule.h"
+#include "delayed_write.h"
 
 // constants
 #define NUM_PIXELS 114
@@ -36,11 +38,6 @@ enum class DisplayMode
   RandomDots, RandomStripes, RotatingLine, red, green, blue,
   yellowHourglass, greenHourglass, update, updateComplete, updateError,
   wifiManager, christmastree, jinglebells, merryChristmas, happyNewYear, pong, invalid
-};
-
-enum class AlarmType
-{
-  oneoff, always, weekend, workingdays
 };
 
 // structure to encapsulate a color value with red, green and blue values
@@ -120,9 +117,6 @@ public:
 	int updateProgress = 0;
 	int timeZone = 0;
 
-	int delayedWriteTimer = 0;
-  int lastMillis=0;
-
   t_alarm alarm[5];
 
   char hostname[CONFIGSTRINGSIZE];
@@ -138,6 +132,7 @@ public:
   char mqttpass[CONFIGSTRINGSIZE];
 
 private:
+  DelayedWrite delayedWrite;
 	// copy of EEPROM content
 	config_struct *config = (config_struct*) eeprom_data;
 	uint8_t eeprom_data[EEPROM_SIZE];

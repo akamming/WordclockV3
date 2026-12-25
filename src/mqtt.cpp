@@ -108,9 +108,6 @@ void MqttClass::process()
     this->PublishAllMQTTSensors();
   }
   if (MQ.connected()) {
-    // Keep the retained availability state in sync with the broker. A stale retained "offline"
-    // message can otherwise remain last in Home Assistant even after the device reconnects.
-    this->PublishStatus("online");
     // Check if values changed, and if yes: communicate
     if (this->mqtt_brightness!=Brightness.brightnessOverride or this->mqtt_nightmode != Config.nightmode) {
       this->mqtt_brightness=Brightness.brightnessOverride;

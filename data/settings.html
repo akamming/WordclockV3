@@ -312,7 +312,7 @@
         <p class="section-description">Verbind je klok met je netwerk en smart home.</p>
         <div class="config-grid">
             <label class="field" for="hostname"><span>Hostnaam</span>
-                <input type="text" class="hn_input" id="hostname" value="wordt geladen..." onClick="this.setSelectionRange(0, this.value.length)">
+                <input type="text" class="hn_input" id="hostname" maxlength="24" value="wordt geladen..." onClick="this.setSelectionRange(0, this.value.length)">
             </label>
             <label class="field" for="ntpserver"><span>NTP-server</span>
                 <input type="text" class="ntpinput" id="ntpserver" value="wordt geladen..." onClick="this.setSelectionRange(0, this.value.length)">
@@ -320,13 +320,13 @@
         </div>
         <label class="toggle-row mqtt-toggle"><span>MQTT <small>Verbind met je smart home</small></span><input type="checkbox" name="mqttenabled" id="mqttenabled" onchange="onmqttenabledchanged()"></label>
         <div class="config-grid">
-            <label class="field" for="mqttserver"><span>Server</span><input type="text" class="hn_input" id="mqttserver" value="Wordt geladen..." onClick="this.setSelectionRange(0, this.value.length)" disabled></label>
+            <label class="field" for="mqttserver"><span>Server</span><input type="text" class="hn_input" id="mqttserver" maxlength="24" value="Wordt geladen..." onClick="this.setSelectionRange(0, this.value.length)" disabled></label>
             <label class="field" for="mqttport"><span>Poort</span><input type="number" class="port_input" id="mqttport" onClick="this.setSelectionRange(0, this.value.length)" disabled></label>
         </div>
         <label class="check-row"><input type="checkbox" name="usemqttauthentication" id="usemqttauthentication" onchange="onusemqttauthenticationchanged()" disabled> Authenticatie gebruiken</label>
         <div class="config-grid">
-            <label class="field" for="mqttuser"><span>Gebruikersnaam</span><input type="text" class="user_input" id="mqttuser" value="Wordt geladen..." onClick="this.setSelectionRange(0, this.value.length)" disabled></label>
-            <label class="field" for="mqttpass"><span>Wachtwoord</span><input type="password" class="user_input" id="mqttpass" value="Wordt geladen..." onClick="this.setSelectionRange(0, this.value.length)" disabled></label>
+            <label class="field" for="mqttuser"><span>Gebruikersnaam</span><input type="text" class="user_input" id="mqttuser" maxlength="24" value="Wordt geladen..." onClick="this.setSelectionRange(0, this.value.length)" disabled></label>
+            <label class="field" for="mqttpass"><span>Wachtwoord</span><input type="password" class="user_input" id="mqttpass" maxlength="24" value="Wordt geladen..." onClick="this.setSelectionRange(0, this.value.length)" disabled></label>
         </div>
         <label class="check-row"><input type="checkbox" name="mqttretained" id="mqttretained" disabled> Berichten behouden (retained)</label>
         <button class="action-button primary-button" onclick="saveSettings()">Opslaan en herstarten <span aria-hidden="true">↗</span></button>
@@ -523,7 +523,7 @@
                     document.getElementById('usemqttauthentication').checked = json.usemqttauthentication;
                     document.getElementById('mqttuser').value = json.mqttuser;
                     document.getElementById('mqttpass').value = json.mqttpass;
-                    document.getElementById('mqttretained').checked = json.mqttretained;
+                    document.getElementById('mqttretained').checked = json.mqttpersistence;
                     onmqttenabledchanged(); // enable the correct fields
 
                     for (let i = 0; i < 5; i++) {
@@ -574,10 +574,9 @@
         function isValidIP(ip) {
             var s = ip.split('.');
             if (s.length != 4) return false;
-            for (var i = 0; i < 3; i++) {
-                if (s[i] == '') return false;
-                if (isNaN(s[i])) return false;
-                var n = parseInt(s[i]);
+            for (var i = 0; i < 4; i++) {
+                if (!/^\d+$/.test(s[i])) return false;
+                var n = Number(s[i]);
                 if (n < 0 || n > 255) return false;
             }
             return true;
@@ -591,7 +590,8 @@
                 alert("Ongeldig IP Adres voor NTP Server!");
                 return;
             }
-            if (!isValidIP(document.getElementById('mqttserver').value)) {
+            if (document.getElementById('mqttenabled').checked &&
+                !isValidIP(document.getElementById('mqttserver').value)) {
                 alert("Ongeldig IP Adres voor MQTT Server!");
                 return;
             }
@@ -605,7 +605,7 @@
                     alert("Config verzonden. Klok is aan het herstarten")
                 } else {
                     if (xhttp.readyState === 4) {
-                        alert("some error sending the config (" + xhttp.status + ")");
+                        alert("Configuratie niet opgeslagen (" + xhttp.status + "): " + xhttp.responseText);
                     }
                 }
             };

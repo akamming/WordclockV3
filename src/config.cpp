@@ -71,7 +71,6 @@ void ConfigClass::begin()
   EEPROM.begin(EEPROM_SIZE);
   LittleFS.begin();
 	this->load();
-  this->lastMillis=millis();
 }
 
 //---------------------------------------------------------------------------------------
@@ -85,7 +84,7 @@ void ConfigClass::begin()
 //---------------------------------------------------------------------------------------
 void ConfigClass::saveDelayed()
 {
-	this->delayedWriteTimer = CONFIGWRITETIMEOUT; // No of msecs to count down.
+	this->delayedWrite.schedule(millis());
 }
 
 //---------------------------------------------------------------------------------------
@@ -98,17 +97,10 @@ void ConfigClass::saveDelayed()
 //---------------------------------------------------------------------------------------
 void ConfigClass::process()
 {
-  // decrement delayed EEPROM config timer
-  if(this->delayedWriteTimer>0)
+  if(this->delayedWrite.due(millis(), CONFIGWRITETIMEOUT))
   {
-    this->delayedWriteTimer-=(unsigned long)(millis() - this->lastMillis);
-    this->lastMillis=millis();
-    if(this->delayedWriteTimer <= 0) 
-    {
-      this->delayedWriteTimer=0; // make sure we don't save to often.
-      Serial.println(F("Config timer expired, writing configuration."));
-      this->save();
-    }
+    Serial.println(F("Config timer expired, writing configuration."));
+    this->save();
   }
 }
 
@@ -288,7 +280,7 @@ JsonDocument ConfigClass::json()
 //---------------------------------------------------------------------------------------
 void ConfigClass::save()
 {
-  this->delayedWriteTimer = 0; // Make sure we are not saving again after timer expires
+  this->delayedWrite.cancel();
 
 	this->config->bg = this->bg;
 	this->config->fg = this->fg;
@@ -368,7 +360,7 @@ void ConfigClass::reset()
 
 	this->defaultMode = DisplayMode::fade;
 	this->config->mode = (uint32_t) this->defaultMode;
-	this->timeZone = 0;
+	this->timeZone = 1;
 
 	// this->config->ntpserver[0] = 129;
 	// this->config->ntpserver[1] = 6;
