@@ -90,8 +90,10 @@ the whole `data/` folder at once. Individual uploads do not remove an obsolete
   night mode.
 - **Settings (`/settings.html`)**: display options, alarms, time zone, host and
   NTP settings, MQTT and system actions. The live preview is also shown here.
-- **File management (`/files.html`)**: browse LittleFS directories, download,
-  rename and delete files, or open the upload page. Deleting or renaming web
+- **File management (`/files.html`)**: browse LittleFS directories, open,
+  download, rename and delete files, or open the upload page. Opening or
+  downloading `/config.json` returns the current configuration with the MQTT
+  password masked, rather than the stored file. Deleting or renaming web
   files can make the interface unavailable; `/upload` remains available for
   recovery. The file management page and its API require matching firmware
   and web files. Renaming and deleting apply to files, not directories.
@@ -109,8 +111,8 @@ restored after a reboot. The daylight-saving rule is European.
 ## Network security
 
 The HTTP interface, including file management, file upload and configuration
-endpoints, has no authentication or HTTPS. The configuration response includes the MQTT
-credentials. Arduino OTA is also unauthenticated in the current firmware.
+endpoints, has no authentication or HTTPS. Other files may contain sensitive
+information. Arduino OTA is also unauthenticated in the current firmware.
 Use the clock only on a trusted network; do not expose these services to the
 internet.
 

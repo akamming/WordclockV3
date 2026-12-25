@@ -246,6 +246,11 @@ void WebServerClass::handleFileDownload()
     return;
   }
   this->server->sendHeader("Content-Disposition", "attachment");
+  if (path == CONFIGFILE) {
+    file.close();
+    handleGetConfig();
+    return;
+  }
   this->server->streamFile(file, FPSTR(CT_APP_OCTET));
   file.close();
 }
@@ -863,9 +868,32 @@ void WebServerClass::handleSetMode()
 //---------------------------------------------------------------------------------------
 void WebServerClass::handleNotFound()
 {
+  const String uri = this->server->uri();
+  const String previewPrefix = "/file-preview";
+  if (uri.startsWith(previewPrefix + "/")) {
+    String path = this->server->urlDecode(uri.substring(previewPrefix.length()));
+    if (!validFilePath(path.c_str())) {
+      this->server->send(400, FPSTR(CT_TEXT_PLAIN), F("Ongeldig bestandspad."));
+      return;
+    }
+    File file = LittleFS.open(path, "r");
+    if (!file || file.isDirectory()) {
+      this->server->send(404, FPSTR(CT_TEXT_PLAIN), F("Bestand niet gevonden."));
+      return;
+    }
+    file.close();
+    if (path == CONFIGFILE) {
+      handleGetConfig();
+      return;
+    }
+    if (!serveFile(path.c_str())) {
+      this->server->send(500, FPSTR(CT_TEXT_PLAIN), F("Bestand kon niet worden geopend."));
+    }
+    return;
+  }
 
   // first, try to serve the requested file from flash
-  if (!serveFile(this->server->uri().c_str()))
+  if (!serveFile(uri.c_str()))
   {
     this->server->send(404, "text/html",
       F("<html><body>File Not Found<br>Upload page: <a href=\"/upload\">/upload</a></body></html>"));

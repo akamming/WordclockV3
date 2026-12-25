@@ -55,9 +55,10 @@ async function loadFiles(directory, message) {
                 folder.classList.add('file-name');
                 info.appendChild(folder);
             } else {
-                var name = document.createElement('span');
+                var name = document.createElement('a');
                 name.className = 'file-name';
                 name.textContent = entry.name;
+                name.href = '/file-preview' + filePath(entry.name).split('/').map(encodeURIComponent).join('/');
                 var size = document.createElement('span');
                 size.className = 'file-size';
                 size.textContent = entry.size + ' bytes';

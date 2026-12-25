@@ -204,6 +204,8 @@ h1 {
 .file-row { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 14px 0; border-top: 1px solid #3b4a55; }
 .file-info { display: grid; min-width: 0; gap: 3px; }
 .file-name { overflow-wrap: anywhere; font-weight: 600; }
+a.file-name { color: var(--accent); text-decoration: none; }
+a.file-name:hover { text-decoration: underline; }
 .file-size { color: var(--muted); font-size: 12px; }
 .file-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .file-action { padding: 7px 10px; border: 1px solid #4b5a63; border-radius: 8px; background: #273642; color: var(--text); font-size: 12px; text-decoration: none; }
