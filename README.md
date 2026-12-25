@@ -42,7 +42,8 @@ The configured environment is `d1_mini`. In the PlatformIO sidebar, expand
 - Select **Platform → Build Filesystem Image** to build a LittleFS image from
   the contents of `data/`.
 
-For the first installation, connect the D1 mini over USB. Select **General →
+For the first installation, connect the D1 mini over USB and temporarily disable
+the `upload_protocol` and `upload_port` settings in `platformio.ini`. Select **General →
 Upload** to install the firmware, then **Platform → Upload Filesystem Image**
 to install the web files. If VS Code asks for a serial port, select the port
 for the D1 mini. The filesystem image contains all files from `data/`:
@@ -53,10 +54,12 @@ Uploading a filesystem image replaces the existing LittleFS contents. This
 removes any custom files and the generated `config.json` copy. Settings are
 loaded from EEPROM and also written as JSON to LittleFS.
 
-After connecting to WiFi, firmware can also be uploaded using Arduino OTA.
-Enable `upload_protocol = espota` and set `upload_port` to the clock's IP
-address or resolvable hostname in `platformio.ini`, then use **General →
-Upload** in **PROJECT TASKS → d1_mini**.
+After connecting to WiFi, firmware and filesystem images can also be uploaded
+using Arduino OTA. Set `upload_protocol = espota` and `upload_port` to the
+clock's IP address or resolvable hostname in `platformio.ini`, then use
+**General → Upload** for firmware or **Platform → Upload Filesystem Image**
+for the filesystem. Avoid **Upload Filesystem Image OTA**: the ESP8266
+PlatformIO builder can send the filesystem image as firmware for that task.
 
 OTA listens on port 8266. The firmware currently does not configure an OTA
 password; do not enable the commented `--auth` example unless authentication
