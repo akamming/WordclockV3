@@ -2,6 +2,7 @@
 #include <cstdint>
 #include "alarm_schedule.h"
 #include "delayed_write.h"
+#include "file_paths.h"
 
 static uint32_t at(unsigned hour, unsigned minute)
 {
@@ -10,6 +11,19 @@ static uint32_t at(unsigned hour, unsigned minute)
 
 int main()
 {
+  assert(validFilePath("/", true));
+  assert(!validFilePath("/"));
+  assert(validFilePath("/map/klok bestand.js"));
+  assert(validFilePath("/.instellingen"));
+  assert(!validFilePath(nullptr));
+  assert(!validFilePath("bestand"));
+  assert(!validFilePath("/map/"));
+  assert(!validFilePath("/map//bestand"));
+  assert(!validFilePath("/map/../bestand"));
+  assert(!validFilePath("/./bestand"));
+  assert(!validFilePath("/map\\bestand"));
+  assert(!validFilePath("/bestand\n"));
+
   DelayedWrite write;
   assert(!write.due(50000, 10000));
   write.schedule(50000);

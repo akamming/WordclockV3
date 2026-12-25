@@ -46,8 +46,8 @@ For the first installation, connect the D1 mini over USB. Select **General →
 Upload** to install the firmware, then **Platform → Upload Filesystem Image**
 to install the web files. If VS Code asks for a serial port, select the port
 for the D1 mini. The filesystem image contains all files from `data/`:
-`colors.js`, `home.js`, `index.css`, `index.html`, `preview.js`, and
-`settings.html`.
+`colors.js`, `files.html`, `files.js`, `home.js`, `index.css`, `index.html`,
+`preview.js`, and `settings.html`.
 
 Uploading a filesystem image replaces the existing LittleFS contents. This
 removes any custom files and the generated `config.json` copy. Settings are
@@ -76,8 +76,8 @@ output or your router, and open
 The web files can also be uploaded individually through the firmware's
 **File upload** page at `http://<clock-ip>/upload`. Select a file and upload
 it, repeating for each of these files from the project's `data/` folder:
-`colors.js`, `home.js`, `index.css`, `index.html`, `preview.js`, and
-`settings.html`. This page is served by the firmware, so it remains available
+`colors.js`, `files.html`, `files.js`, `home.js`, `index.css`, `index.html`,
+`preview.js`, and `settings.html`. This page is served by the firmware, so it remains available
 even if the web files are missing. Individual uploads replace only the
 selected file; use **Platform → Upload Filesystem Image** in VS Code to upload
 the whole `data/` folder at once. Individual uploads do not remove an obsolete
@@ -87,6 +87,11 @@ the whole `data/` folder at once. Individual uploads do not remove an obsolete
   night mode.
 - **Settings (`/settings.html`)**: display options, alarms, time zone, host and
   NTP settings, MQTT and system actions. The live preview is also shown here.
+- **File management (`/files.html`)**: browse LittleFS directories, download,
+  rename and delete files, or open the upload page. Deleting or renaming web
+  files can make the interface unavailable; `/upload` remains available for
+  recovery. The file management page and its API require matching firmware
+  and web files. Renaming and deleting apply to files, not directories.
 - **File upload (`/upload`)**: upload individual files to LittleFS. A successful
   upload reports the filename and byte count.
 
@@ -100,8 +105,8 @@ restored after a reboot. The daylight-saving rule is European.
 
 ## Network security
 
-The HTTP interface, including file upload and configuration endpoints, has no
-authentication or HTTPS. The configuration response includes the MQTT
+The HTTP interface, including file management, file upload and configuration
+endpoints, has no authentication or HTTPS. The configuration response includes the MQTT
 credentials. Arduino OTA is also unauthenticated in the current firmware.
 Use the clock only on a trusted network; do not expose these services to the
 internet.

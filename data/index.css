@@ -196,6 +196,20 @@ h1 {
 .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .settings-link { margin-top: 26px; text-decoration: none; }
 
+.files-page { max-width: 1100px; margin: 0 auto; }
+.files-upload { width: fit-content; text-decoration: none; }
+.files-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-top: 24px; }
+.files-toolbar #files-path { flex: 1; min-width: 0; overflow-wrap: anywhere; color: var(--muted); }
+.files-list { list-style: none; margin: 0; padding: 0; }
+.file-row { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 14px 0; border-top: 1px solid #3b4a55; }
+.file-info { display: grid; min-width: 0; gap: 3px; }
+.file-name { overflow-wrap: anywhere; font-weight: 600; }
+.file-size { color: var(--muted); font-size: 12px; }
+.file-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.file-action { padding: 7px 10px; border: 1px solid #4b5a63; border-radius: 8px; background: #273642; color: var(--text); font-size: 12px; text-decoration: none; }
+.file-action:hover { border-color: var(--accent); }
+.file-action:disabled { opacity: .5; cursor: wait; }
+
 .section-heading {
     display: flex;
     justify-content: space-between;
@@ -568,6 +582,7 @@ input[type="checkbox"] {
         display: inline-flex;
         margin-top: 22px;
     }
+    .page-nav a { padding: 9px 10px; }
     .dashboard {
         display: flex;
         flex-direction: column;
@@ -582,6 +597,7 @@ input[type="checkbox"] {
     .footer {
         flex-wrap: wrap;
     }
+    .file-row { align-items: flex-start; flex-direction: column; }
 }
 
 @media (max-width: 380px) {

@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#111a24">
+    <title>Bestandsbeheer | Woordklok</title>
+    <link rel="stylesheet" href="/index.css">
+    <script src="/files.js" defer></script>
+</head>
+<body>
+    <div class="app">
+        <header class="header">
+            <div class="brand">
+                <span class="brand-mark" aria-hidden="true"><span></span><span></span><span></span><span></span></span>
+                <span>WOORDKLOK <span class="brand-edition">/ V3</span></span>
+            </div>
+            <div class="header-content">
+                <div>
+                    <p class="eyebrow">SYSTEEM / BESTANDEN</p>
+                    <h1>Bestandsbeheer.</h1>
+                    <p class="header-description">Bekijk en beheer de bestanden op je klok.</p>
+                </div>
+                <nav class="page-nav" aria-label="Navigatie">
+                    <a href="/">Klok</a>
+                    <a href="/settings.html">Instellingen</a>
+                    <a href="/files.html" aria-current="page">Bestandsbeheer</a>
+                </nav>
+            </div>
+        </header>
+        <main class="files-page">
+            <section class="outer_frame" aria-labelledby="files-heading">
+                <div class="section-heading">
+                    <div><p class="eyebrow">OPSLAG / LITTLEFS</p><h2 id="files-heading">Bestanden</h2></div>
+                    <span class="section-icon" aria-hidden="true">⌁</span>
+                </div>
+                <p class="section-description">Het verwijderen of hernoemen van systeembestanden kan de webinterface verstoren.</p>
+                <a class="action-button files-upload" href="/upload">Bestand uploaden <span aria-hidden="true">↗</span></a>
+                <div class="files-toolbar">
+                    <button id="files-parent" class="file-action" type="button" hidden>← Bovenliggende map</button>
+                    <span id="files-path"></span>
+                    <button id="files-refresh" class="file-action" type="button">Vernieuwen</button>
+                </div>
+                <p id="files-status" class="controls-status" role="status">Bestanden laden...</p>
+                <ul id="files-list" class="files-list"></ul>
+            </section>
+        </main>
+        <footer class="footer"><span>WOORDKLOK / V3</span><span>MAAK ELK MOMENT EIGEN</span></footer>
+    </div>
+</body>
+</html>

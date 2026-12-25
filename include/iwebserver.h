@@ -97,6 +97,10 @@ private:
   void sendUploadForm();
   void handleFileUpload();
   void finishFileUpload();
+  void handleFileList();
+  void handleFileDownload();
+  void handleFileRename();
+  void handleFileDelete();
 
 #ifdef DEBUG
   void handleShowCrashLog();

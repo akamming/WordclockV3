@@ -23,6 +23,7 @@
 
 #include "ledfunctions.h"
 #include "brightness.h"
+#include "file_paths.h"
 #include "iwebserver.h"
 #include "mqtt.h"
 #include "ntp.h"
@@ -60,7 +61,7 @@ button:hover{background:#f0cfa0}a{color:#e6bd84;text-decoration:none}a:hover{tex
 <form action="/upload" method="post" enctype="multipart/form-data">
 <label for="file">Kies een bestand<input id="file" type="file" name="name" required></label>
 <button type="submit">Bestand uploaden &uarr;</button></form>
-<nav class="links" aria-label="Navigatie"><a href="/">&#8592; Naar de klok</a><a href="/settings.html">Instellingen &#8599;</a></nav>
+<nav class="links" aria-label="Navigatie"><a href="/">&#8592; Naar de klok</a><a href="/settings.html">Instellingen &#8599;</a><a href="/files.html">Bestandsbeheer &#8599;</a></nav>
 </main><footer>WOORDKLOK / V3</footer></div>
 <script>
 const params=new URLSearchParams(location.search);
@@ -145,6 +146,10 @@ void WebServerClass::begin()
   this->server->on("/sethostname", std::bind(&WebServerClass::handleSetHostname, this));
   this->server->on("/upload", HTTP_GET, std::bind(&WebServerClass::sendUploadForm, this));  
   this->server->on("/upload", HTTP_POST, std::bind(&WebServerClass::finishFileUpload, this), std::bind(&WebServerClass::handleFileUpload, this));
+  this->server->on("/api/files", HTTP_GET, std::bind(&WebServerClass::handleFileList, this));
+  this->server->on("/api/files/download", HTTP_GET, std::bind(&WebServerClass::handleFileDownload, this));
+  this->server->on("/api/files/rename", HTTP_POST, std::bind(&WebServerClass::handleFileRename, this));
+  this->server->on("/api/files/delete", HTTP_POST, std::bind(&WebServerClass::handleFileDelete, this));
 
 
 #ifdef DEBUG
@@ -190,6 +195,107 @@ void WebServerClass::handleLedState()
   this->server->sendHeader("Cache-Control", "no-store");
   this->server->sendHeader("X-Display-Mode", String(static_cast<int>(LED.getMode())));
   this->server->send(200, "application/octet-stream", colors, sizeof(colors));
+}
+
+void WebServerClass::handleFileList()
+{
+  String path = this->server->hasArg("dir") ? this->server->arg("dir") : "/";
+  if (!validFilePath(path.c_str(), true)) {
+    this->server->send(400, FPSTR(CT_TEXT_PLAIN), F("Ongeldige map."));
+    return;
+  }
+  File directory = LittleFS.open(path, "r");
+  if (!directory || !directory.isDirectory()) {
+    this->server->send(404, FPSTR(CT_TEXT_PLAIN), F("Map niet gevonden."));
+    return;
+  }
+  directory.close();
+
+  JsonDocument doc;
+  JsonArray entries = doc.to<JsonArray>();
+  Dir dir = LittleFS.openDir(path);
+  while (dir.next()) {
+    JsonObject entry = entries.add<JsonObject>();
+    entry["name"] = dir.fileName();
+    entry["directory"] = dir.isDirectory();
+    if (!dir.isDirectory()) entry["size"] = dir.fileSize();
+  }
+  if (doc.overflowed()) {
+    this->server->send(500, FPSTR(CT_TEXT_PLAIN), F("Bestandslijst past niet in het geheugen."));
+    return;
+  }
+  String response;
+  if (serializeJson(doc, response) != measureJson(doc)) {
+    this->server->send(500, FPSTR(CT_TEXT_PLAIN), F("Bestandslijst kon niet worden gemaakt."));
+    return;
+  }
+  this->server->sendHeader("Cache-Control", "no-store");
+  this->server->send(200, FPSTR(CT_APP_JSON), response);
+}
+
+void WebServerClass::handleFileDownload()
+{
+  String path = this->server->arg("path");
+  if (!validFilePath(path.c_str())) {
+    this->server->send(400, FPSTR(CT_TEXT_PLAIN), F("Ongeldig bestandspad."));
+    return;
+  }
+  File file = LittleFS.open(path, "r");
+  if (!file || file.isDirectory()) {
+    this->server->send(404, FPSTR(CT_TEXT_PLAIN), F("Bestand niet gevonden."));
+    return;
+  }
+  this->server->sendHeader("Content-Disposition", "attachment");
+  this->server->streamFile(file, FPSTR(CT_APP_OCTET));
+  file.close();
+}
+
+void WebServerClass::handleFileRename()
+{
+  String path = this->server->arg("path");
+  String name = this->server->arg("name");
+  int slash = path.lastIndexOf('/');
+  String target = path.substring(0, slash + 1) + name;
+  if (!validFilePath(path.c_str()) || name.indexOf('/') >= 0 ||
+      !validFilePath(target.c_str()) || name == "." || name == "..") {
+    this->server->send(400, FPSTR(CT_TEXT_PLAIN), F("Ongeldige bestandsnaam."));
+    return;
+  }
+  File file = LittleFS.open(path, "r");
+  if (!file || file.isDirectory()) {
+    this->server->send(404, FPSTR(CT_TEXT_PLAIN), F("Bestand niet gevonden."));
+    return;
+  }
+  file.close();
+  if (LittleFS.exists(target)) {
+    this->server->send(409, FPSTR(CT_TEXT_PLAIN), F("Deze naam bestaat al."));
+    return;
+  }
+  if (!LittleFS.rename(path, target)) {
+    this->server->send(500, FPSTR(CT_TEXT_PLAIN), F("Hernoemen mislukt."));
+    return;
+  }
+  this->server->send(200, FPSTR(CT_TEXT_PLAIN), FPSTR(HTTP_OK));
+}
+
+void WebServerClass::handleFileDelete()
+{
+  String path = this->server->arg("path");
+  if (!validFilePath(path.c_str())) {
+    this->server->send(400, FPSTR(CT_TEXT_PLAIN), F("Ongeldig bestandspad."));
+    return;
+  }
+  File file = LittleFS.open(path, "r");
+  if (!file || file.isDirectory()) {
+    this->server->send(404, FPSTR(CT_TEXT_PLAIN), F("Bestand niet gevonden."));
+    return;
+  }
+  file.close();
+  if (!LittleFS.remove(path)) {
+    this->server->send(500, FPSTR(CT_TEXT_PLAIN), F("Verwijderen mislukt."));
+    return;
+  }
+  this->server->send(200, FPSTR(CT_TEXT_PLAIN), FPSTR(HTTP_OK));
 }
 
 //---------------------------------------------------------------------------------------
