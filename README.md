@@ -14,8 +14,7 @@ project is an adaptation of [Thoralt's ESP8266 word clock](https://github.com/th
 - WiFi setup through WiFiManager and time synchronization using the ESP8266
   SNTP client with European daylight saving time rules.
 - MQTT integration with Home Assistant discovery, optional authentication and
-  retained state messages. A separate [Domoticz plugin](https://github.com/akamming/Domoticz-WordClock)
-  is also available.
+  retained state messages.
 - Blue correction for the “HET IS” LEDs, adjustable from 0% to 100%.
 
 ## Hardware
@@ -33,61 +32,62 @@ automatic setting. The LED data pin is selected in `src/main.cpp`, not in
 
 ## Build and installation
 
-Open the project folder in [VS Code](https://code.visualstudio.com/) with the
-PlatformIO IDE extension, or use the PlatformIO CLI. Dependencies are declared
-in `platformio.ini`. The only configured environment is `d1_mini`.
+Install [Visual Studio Code](https://code.visualstudio.com/) and the
+**PlatformIO IDE** extension. In VS Code, open this repository as a folder and
+wait for PlatformIO to install the dependencies declared in `platformio.ini`.
+The configured environment is `d1_mini`. In the PlatformIO sidebar, expand
+**PROJECT TASKS → d1_mini**:
 
-Build the firmware and the separate LittleFS image:
+- Select **General → Build** to build the firmware.
+- Select **Platform → Build Filesystem Image** to build a LittleFS image from
+  the contents of `data/`.
 
-```bash
-pio run -e d1_mini
-pio run -e d1_mini -t buildfs
-```
+For the first installation, connect the D1 mini over USB. Select **General →
+Upload** to install the firmware, then **Platform → Upload Filesystem Image**
+to install the web files. If VS Code asks for a serial port, select the port
+for the D1 mini. The filesystem image contains all files from `data/`:
+`home.js`, `index.css`, `index.html`, `jscolor.js`, `preview.js`, and
+`settings.html`.
 
-For the first installation, connect the D1 mini over USB and upload **both**
-the firmware and web files. Specify the serial port if it is not detected:
-
-```bash
-pio run -e d1_mini -t upload
-pio run -e d1_mini -t uploadfs
-pio device monitor -e d1_mini
-```
-
-The serial monitor runs at 115200 baud. In the PlatformIO GUI, the equivalent
-tasks are under **PROJECT TASKS → d1_mini**.
+Uploading a filesystem image replaces the existing LittleFS contents. This
+removes any custom files and the generated `config.json` copy. Settings are
+loaded from EEPROM and also written as JSON to LittleFS.
 
 After connecting to WiFi, firmware can also be uploaded using Arduino OTA.
 Enable `upload_protocol = espota` and set `upload_port` to the clock's IP
-address or resolvable hostname in `platformio.ini`, then run:
-
-```bash
-pio run -e d1_mini -t upload
-```
+address or resolvable hostname in `platformio.ini`, then use **General →
+Upload** in **PROJECT TASKS → d1_mini**.
 
 OTA listens on port 8266. The firmware currently does not configure an OTA
 password; do not enable the commented `--auth` example unless authentication
 has also been configured in the firmware.
 
-**Replacing the LittleFS image removes existing files in that filesystem**,
-including custom files and the generated `config.json` copy. Settings are
-loaded from EEPROM and also written as JSON to LittleFS. To update individual
-web files without replacing the filesystem, use the clock's `/upload` page.
-
 ## First use and web interface
 
-On first startup, or when WiFi cannot be configured, WiFiManager provides a
+After installing the firmware and filesystem image, start the clock. On first
+startup, or when WiFi cannot be configured, WiFiManager provides a
 configuration portal. Connect to its access point (named after the configured
-hostname; the default is `WordClock`) and enter the WiFi credentials. Find the
-clock's IP address in the serial output or your router, and open
+hostname; the default is `WordClock`) and enter the WiFi credentials. To view
+startup messages in VS Code, select **General → Monitor** under **PROJECT
+TASKS → d1_mini** (115200 baud). Find the clock's IP address in the serial
+output or your router, and open
 `http://<clock-ip>/` on the same network.
+
+The web files can also be uploaded individually through the firmware's
+**File upload** page at `http://<clock-ip>/upload`. Select a file and upload
+it, repeating for each of these files from the project's `data/` folder:
+`home.js`, `index.css`, `index.html`, `jscolor.js`, `preview.js`, and
+`settings.html`. This page is served by the firmware, so it remains available
+even if the web files are missing. Individual uploads replace only the
+selected file; use **Platform → Upload Filesystem Image** in VS Code to upload
+the whole `data/` folder at once.
 
 - **Home (`/`)**: live LED preview, current effect, colors, brightness and
   night mode.
 - **Settings (`/settings.html`)**: display options, alarms, time zone, host and
   NTP settings, MQTT and system actions. The live preview is also shown here.
 - **File upload (`/upload`)**: upload individual files to LittleFS. A successful
-  upload reports the filename and byte count. This page is built into the
-  firmware and is available even when the web files are missing.
+  upload reports the filename and byte count.
 
 The preview displays the last output colors of all 110 letters and four corner
 LEDs, with dim colors brightened for readability. It requests updates every
