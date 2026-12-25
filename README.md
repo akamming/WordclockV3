@@ -46,7 +46,7 @@ For the first installation, connect the D1 mini over USB. Select **General →
 Upload** to install the firmware, then **Platform → Upload Filesystem Image**
 to install the web files. If VS Code asks for a serial port, select the port
 for the D1 mini. The filesystem image contains all files from `data/`:
-`home.js`, `index.css`, `index.html`, `jscolor.js`, `preview.js`, and
+`colors.js`, `home.js`, `index.css`, `index.html`, `preview.js`, and
 `settings.html`.
 
 Uploading a filesystem image replaces the existing LittleFS contents. This
@@ -76,11 +76,12 @@ output or your router, and open
 The web files can also be uploaded individually through the firmware's
 **File upload** page at `http://<clock-ip>/upload`. Select a file and upload
 it, repeating for each of these files from the project's `data/` folder:
-`home.js`, `index.css`, `index.html`, `jscolor.js`, `preview.js`, and
+`colors.js`, `home.js`, `index.css`, `index.html`, `preview.js`, and
 `settings.html`. This page is served by the firmware, so it remains available
 even if the web files are missing. Individual uploads replace only the
 selected file; use **Platform → Upload Filesystem Image** in VS Code to upload
-the whole `data/` folder at once.
+the whole `data/` folder at once. Individual uploads do not remove an obsolete
+`jscolor.js` file from an earlier installation; it is no longer used.
 
 - **Home (`/`)**: live LED preview, current effect, colors, brightness and
   night mode.

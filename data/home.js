@@ -20,12 +20,6 @@ function sendControl(path) {
     request.send();
 }
 
-function updateColor(id, color) {
-    var button = document.getElementById(id);
-    button.jscolor.fromRGB(color.r, color.g, color.b);
-    return button.jscolor.toString();
-}
-
 function loadControls() {
     var request = new XMLHttpRequest();
     request.open('GET', '/getconfig', true);

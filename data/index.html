@@ -6,7 +6,7 @@
     <meta name="theme-color" content="#111a24">
     <title>Woordklok</title>
     <link rel="stylesheet" href="/index.css">
-    <script src="/jscolor.js"></script>
+    <script src="/colors.js" defer></script>
     <script src="/preview.js" defer></script>
     <script src="/home.js" defer></script>
 </head>
@@ -64,9 +64,9 @@
                 <legend class="visually-hidden">Snelle bediening</legend>
                 <div class="field-label">Kleuren</div>
                 <div class="color-grid">
-                    <button id="foregroundColorButton" class="colorbutton jscolor {width:150,onFineChange:'newForeground=this.toString()',valueElement:null,value:'ffffff'}">Voorgrond</button>
-                    <button id="backgroundColorButton" class="colorbutton jscolor {width:150,onFineChange:'newBackground=this.toString()',valueElement:null,value:'000000'}">Achtergrond</button>
-                    <button id="secondsColorButton" class="colorbutton jscolor {width:150,onFineChange:'newSeconds=this.toString()',valueElement:null,value:'400020'}">Seconden</button>
+                    <label class="colorbutton">Voorgrond<input type="color" id="foregroundColorButton" value="#ffffff" oninput="newForeground=this.value.slice(1)" onchange="newForeground=this.value.slice(1)"></label>
+                    <label class="colorbutton">Achtergrond<input type="color" id="backgroundColorButton" value="#000000" oninput="newBackground=this.value.slice(1)" onchange="newBackground=this.value.slice(1)"></label>
+                    <label class="colorbutton">Seconden<input type="color" id="secondsColorButton" value="#400020" oninput="newSeconds=this.value.slice(1)" onchange="newSeconds=this.value.slice(1)"></label>
                 </div>
                 <div class="control-stack">
                     <div class="slidediv"><label for="brightness">Helderheid</label><input type="range" min="0" max="255" id="brightness"></div>

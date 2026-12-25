@@ -9,7 +9,7 @@
 </head>
 <body onload="loadSettings();">
 
-    <script src="jscolor.js"></script>
+    <script src="colors.js"></script>
     <script src="preview.js"></script>
 
     <div class="app">
@@ -40,18 +40,9 @@
         <p class="section-description">Geef je klok de kleuren en beweging die bij je passen.</p>
         <div class="field-label">Kleuren</div>
         <div class="color-grid">
-            <button id="foregroundColorButton"
-                    class="colorbutton jscolor {width:150,onFineChange:'newForeground=this.toString()',valueElement:null,value:'ffffff'}">
-                wordt geladen...
-            </button>
-            <button id="backgroundColorButton"
-                    class="colorbutton jscolor {width:150,onFineChange:'newBackground=this.toString()',valueElement:null,value:'000000'}">
-                wordt geladen...
-            </button>
-            <button id="secondsColorButton"
-                    class="colorbutton jscolor {width:150,onFineChange:'newSeconds=this.toString()',valueElement:null,value:'400020'}">
-                wordt geladen...
-            </button>
+            <label class="colorbutton">Voorgrond<input type="color" id="foregroundColorButton" value="#ffffff" oninput="newForeground=this.value.slice(1)" onchange="newForeground=this.value.slice(1)"></label>
+            <label class="colorbutton">Achtergrond<input type="color" id="backgroundColorButton" value="#000000" oninput="newBackground=this.value.slice(1)" onchange="newBackground=this.value.slice(1)"></label>
+            <label class="colorbutton">Seconden<input type="color" id="secondsColorButton" value="#400020" oninput="newSeconds=this.value.slice(1)" onchange="newSeconds=this.value.slice(1)"></label>
         </div>
         <div class="control-stack">
         <div class="slidediv">
@@ -486,22 +477,15 @@
             xhttp.send();
         }
 
-        function updateButton(id, text, r, g, b) {
-            button = document.getElementById(id);
-            button.jscolor.fromRGB(r, g, b);
-            button.innerHTML = text;
-            return button.jscolor.toString();
-        }
-
         function loadConfig() {
             var xhttp = new XMLHttpRequest();
             xhttp.onreadystatechange = function () {
                 if (xhttp.readyState == 4 && xhttp.status == 200) {
                     console.log("received " + xhttp.responseText);
                     const json = JSON.parse(xhttp.responseText);
-                    newBackground = updateButton('backgroundColorButton', 'Achtergrond', json.backgroundcolor.r, json.backgroundcolor.g, json.backgroundcolor.b);
-                    newForeground = updateButton('foregroundColorButton', 'Voorgrond', json.foregroundcolor.r, json.foregroundcolor.g, json.foregroundcolor.b);
-                    newSeconds = updateButton('secondsColorButton', 'Seconden', json.secondscolor.r, json.secondscolor.g, json.secondscolor.b);
+                    newBackground = updateColor('backgroundColorButton', json.backgroundcolor);
+                    newForeground = updateColor('foregroundColorButton', json.foregroundcolor);
+                    newSeconds = updateColor('secondsColorButton', json.secondscolor);
                     lastBackground = newBackground;
                     lastForeground = newForeground;
                     lastSeconds = newSeconds;
