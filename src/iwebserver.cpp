@@ -937,7 +937,9 @@ void WebServerClass::handleSetNtpServer()
 void WebServerClass::handleInfo()
 {
 	JsonDocument json;
-	json["heap"] = ESP.getFreeHeap();
+	const uint32_t freeHeap = ESP.getFreeHeap();
+	json["heap"] = freeHeap;
+	json["freeheap"] = freeHeap;
 	json["sketchsize"] = ESP.getSketchSize();
 	json["sketchspace"] = ESP.getFreeSketchSpace();
 	json["cpufrequency"] = ESP.getCpuFreqMHz();
@@ -946,6 +948,7 @@ void WebServerClass::handleInfo()
 #ifdef ESP32
   json["chiprevision"] = ESP.getChipRevision();
 #else
+  json["heapfragmentation"] = ESP.getHeapFragmentation();
   json["resetreason"] = ESP.getResetReason();
   json["resetinfo"] = ESP.getResetInfo();
   json["chipid"] = ESP.getChipId();

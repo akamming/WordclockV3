@@ -99,6 +99,9 @@ the whole `data/` folder at once. Individual uploads do not remove an obsolete
   and web files. Renaming and deleting apply to files, not directories.
 - **File upload (`/upload`)**: upload individual files to LittleFS. A successful
   upload reports the filename and byte count.
+- **System information (`/info`)**: JSON status including free heap in bytes
+  (`heap` and `freeheap`) and heap fragmentation in percent (`heapfragmentation`
+  on ESP8266).
 
 The preview displays the last output colors of all 110 letters and four corner
 LEDs, with dim colors brightened for readability. It requests updates every
