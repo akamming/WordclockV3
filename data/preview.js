@@ -3,6 +3,7 @@ function startLedPreview() {
     var pixels = [];
     var status = document.getElementById('led-preview-status');
     var pending = false;
+    var activeRequest = null;
     var letters = [
         'HETEISGVIJF',
         'TIENSWZVOOR',
@@ -37,14 +38,28 @@ function startLedPreview() {
         return Math.round(srgb * 255);
     }
 
+    function isForeground() {
+        return document.visibilityState === 'visible' && document.hasFocus();
+    }
+
+    function pause() {
+        if (!activeRequest) return;
+        var request = activeRequest;
+        activeRequest = null;
+        pending = false;
+        request.abort();
+    }
+
     function update() {
-        if (pending) return;
+        if (!isForeground() || pending) return;
         pending = true;
         var request = new XMLHttpRequest();
+        activeRequest = request;
         request.open('GET', '/ledstate', true);
         request.responseType = 'arraybuffer';
         request.timeout = 3000;
         request.onload = function () {
+            if (!isForeground()) return;
             if (request.status !== 200 || !request.response || request.response.byteLength !== pixels.length * 3) {
                 setStatus('Niet beschikbaar');
                 var effect = document.getElementById('current-effect');
@@ -84,15 +99,26 @@ function startLedPreview() {
             if (effect) effect.textContent = mode !== null && modes[Number(mode)] || 'Niet beschikbaar';
         };
         request.onerror = request.ontimeout = function () {
+            if (!isForeground()) return;
             setStatus('Niet beschikbaar');
             var effect = document.getElementById('current-effect');
             if (effect) effect.textContent = 'Niet beschikbaar';
         };
         request.onloadend = function () {
-            pending = false;
+            if (activeRequest === request) {
+                activeRequest = null;
+                pending = false;
+            }
         };
         request.send();
     }
+
+    document.addEventListener('visibilitychange', function () {
+        if (document.visibilityState === 'visible') update();
+        else pause();
+    });
+    window.addEventListener('blur', pause);
+    window.addEventListener('focus', update);
 
     update();
     setInterval(update, 500);
