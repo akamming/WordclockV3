@@ -493,6 +493,15 @@ void LEDFunctionsClass::setMode(DisplayMode newMode)
 		this->effectFrame = 0;
 	}
 
+	if (newMode != previousMode && newMode == DisplayMode::RandomStripes)
+	{
+		this->X1 = 0;
+		this->X2 = 10;
+		this->Y1 = 0;
+		this->Y2 = 9;
+		this->lastUpdate = 0;
+	}
+
 	// Initialize flying letters animation immediately upon entering mode
 	if (newMode != previousMode &&
 		(newMode == DisplayMode::flyingLettersVerticalUp ||
@@ -886,7 +895,7 @@ int LEDFunctionsClass::getOffset(int x, int y)
 {
 	if (x>=0 && y>=0 && x<LEDFunctionsClass::width && y<LEDFunctionsClass::height)
 	{
-		return LEDFunctionsClass::mapping[x + y*LEDFunctionsClass::width] * 3;
+		return pgm_read_dword(&LEDFunctionsClass::mapping[x + y*LEDFunctionsClass::width]) * 3;
 	}
 	else
 	{
@@ -995,16 +1004,12 @@ void LEDFunctionsClass::fillTime(int h, int m, uint8_t *target)
 //---------------------------------------------------------------------------------------
 void LEDFunctionsClass::drawDot(uint8_t *target, uint8_t x, uint8_t y, palette_entry palette)
 {
-  // get mapping
+  if (x >= LEDFunctionsClass::width || y >= LEDFunctionsClass::height) return;
 
-  int mapping = LEDFunctionsClass::mapping[y*11+x]*3;
-
-  /* targetValues[mapping]=palette.r;
-  targetValues[mapping+1]=palette.g;
-  targetValues[mapping+2]=palette.b; */
-  target[mapping]=palette.r;
-  target[mapping+1]=palette.g;
-  target[mapping+2]=palette.b;
+  int offset = pgm_read_dword(&LEDFunctionsClass::mapping[y*LEDFunctionsClass::width+x]) * 3;
+  target[offset]=palette.r;
+  target[offset+1]=palette.g;
+  target[offset+2]=palette.b;
   
 }
 
@@ -1021,19 +1026,30 @@ void LEDFunctionsClass::drawDot(uint8_t *target, uint8_t x, uint8_t y, palette_e
 //---------------------------------------------------------------------------------------
 void LEDFunctionsClass::drawLine(uint8_t *target, int8_t x1, int8_t y1, int8_t x2, int8_t y2, palette_entry color)
 {
-  // calculate 
-  // uint8_t number_of_dots = ( (abs(x2-x1)>abs(y2-y1)) ? abs(x2-x1) : abs(y2-y1)); // longest delta either in Y of X
+  int dx = abs((int)x2 - (int)x1);
+  int sx = x1 < x2 ? 1 : -1;
+  int dy = -abs((int)y2 - (int)y1);
+  int sy = y1 < y2 ? 1 : -1;
+  int error = dx + dy;
+  int x = x1;
+  int y = y1;
 
-  int8_t TotalDeltaX=abs(x2-x1);
-  int8_t TotalDeltaY=abs(y2-y1);
-  int number_of_dots=(TotalDeltaX>TotalDeltaY)?TotalDeltaX:TotalDeltaY;
-  
-  float deltaX = ((float) (x2-x1)) / (float) number_of_dots;
-  float deltaY = ((float) (y2-y1)) / (float) number_of_dots;
-
-  for (int i=0;i<=number_of_dots;i++)
+  while (true)
   {
-    this->drawDot(target , x1+deltaX*i+0.499 , y1+deltaY*i+0.499 , color);
+    this->drawDot(target, (uint8_t)x, (uint8_t)y, color);
+    if (x == x2 && y == y2) break;
+
+    int e2 = 2 * error;
+    if (e2 >= dy)
+    {
+      error += dy;
+      x += sx;
+    }
+    if (e2 <= dx)
+    {
+      error += dx;
+      y += sy;
+    }
   }
 }  
 
