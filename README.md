@@ -9,7 +9,12 @@ project is an adaptation of [Thoralt's ESP8266 word clock](https://github.com/th
 
 - An 11×10 letter display with four corner LEDs for individual minutes.
 - Configurable colors, brightness, night mode, animation speed and effects,
-  including Matrix, plasma, fire, stars, seasonal animations and Pong.
+  including Matrix, plasma, fire, stars, ripple, polar lights, DNA spiral,
+  spaceships, seasonal animations and Pong. Ripple, polar lights, DNA spiral and
+  spaceships use the configured clock colors ("Ripple in kleuren" picks random
+  ring colors on the background color).
+- The speed slider applies to all effects and soft transitions: 50 is the normal
+  pace, 1 is about four times slower and 100 about four times faster.
 - Five configurable alarms, including a wake-up effect and repeat options.
 - WiFi setup through WiFiManager and time synchronization using the ESP8266
   SNTP client with European daylight saving time rules.

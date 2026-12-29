@@ -40,12 +40,19 @@ uint8_t plasmaBuf[NUM_PIXELS];
 //---------------------------------------------------------------------------------------
 #include "hourglass_animation.h"
 
+// Stored in flash; the LED list is terminated by 0 (LED 0 is never part of a template)
+struct __attribute__((aligned(4))) leds_template_t
+{
+	uint8_t param0, param1, param2;
+	uint8_t LEDs[13];
+};
+
 // This defines the LED output for different minutes
 // param0 controls whether the hour has to be incremented for the given minutes
 // param1 is the matching minimum minute count (inclusive)
 // param2 is the matching maximum minute count (inclusive)
 #if 1 // code folding minutes template
-const std::vector<leds_template_t> LEDFunctionsClass::minutesTemplate =
+static const leds_template_t minutesTemplate[] PROGMEM =
 {
   { 0,  0,  4,{ 107, 108, 109 } },                                  // UUR
   { 0,  5,  9,{ 7, 8, 9, 10, 40, 41, 42, 43 } },                    // VIJF OVER
@@ -71,7 +78,7 @@ const std::vector<leds_template_t> LEDFunctionsClass::minutesTemplate =
 // param1: hour to match
 // param2: alternative hour to match
 #if 1 // code folding hours template
-const std::vector<leds_template_t> LEDFunctionsClass::hoursTemplate =
+static const leds_template_t hoursTemplate[] PROGMEM =
 {
   { 0,  0, 12,{ 99, 100, 101, 102, 103, 104 } }, // TWAALF
   { 1,  1, 13,{ 51, 52, 53 } },                  // EEN
@@ -422,6 +429,13 @@ const uint32_t PROGMEM LEDFunctionsClass::brightnessCurvesB[256*NUM_BRIGHTNESS_C
     case DisplayMode::pong:
       this->renderPong();
       break;
+    case DisplayMode::ripple:
+    case DisplayMode::rippleColor:
+    case DisplayMode::polarLights:
+    case DisplayMode::dnaSpiral:
+    case DisplayMode::spaceships:
+      this->renderEffect();
+      break;
     case DisplayMode::fade:
       this->renderTime(buf);
       this->set(buf, palette, false);
@@ -473,6 +487,12 @@ void LEDFunctionsClass::setMode(DisplayMode newMode)
 	DisplayMode previousMode = this->mode;
 	this->mode = newMode;
 
+	if (newMode != previousMode)
+	{
+		this->animTimer.reset();
+		this->effectFrame = 0;
+	}
+
 	// Initialize flying letters animation immediately upon entering mode
 	if (newMode != previousMode &&
 		(newMode == DisplayMode::flyingLettersVerticalUp ||
@@ -485,7 +505,6 @@ void LEDFunctionsClass::setMode(DisplayMode newMode)
 	// Initialize explosion particles when entering explode mode
 	if (newMode != previousMode && newMode == DisplayMode::explode)
 	{
-		for (Particle *p : this->particles) delete p;
 		this->particles.clear();
 		this->renderTime(buf);
 		this->prepareExplosion(buf);
@@ -494,8 +513,7 @@ void LEDFunctionsClass::setMode(DisplayMode newMode)
 	// Cleanup particles when leaving explode mode
 	if (previousMode == DisplayMode::explode && newMode != DisplayMode::explode)
 	{
-		for (Particle *p : this->particles) delete p;
-		this->particles.clear();
+		this->releaseParticles();
 	}
 
 	// Seed Pong state when entering pong mode
@@ -630,7 +648,7 @@ void LEDFunctionsClass::buildDefaultPalette(palette_entry palette[3])
 //---------------------------------------------------------------------------------------
 void LEDFunctionsClass::renderRandomDots()
 {
-  if ((unsigned long)(millis() - this->lastUpdate) >= (unsigned)(100-Config.animspeed)*10) 
+  if ((unsigned long)(millis() - this->lastUpdate) >= animInterval(500, Config.animspeed)) 
   {
     // set target
     for (int i=0;i<NUM_PIXELS*3;i++)
@@ -659,7 +677,7 @@ void LEDFunctionsClass::renderRandomDots()
 //---------------------------------------------------------------------------------------
 void LEDFunctionsClass::renderRandomStripes()
 {
-  if ((unsigned long)(millis() - this->lastUpdate) >= (unsigned)(100-Config.animspeed)*10) 
+  if ((unsigned long)(millis() - this->lastUpdate) >= animInterval(500, Config.animspeed)) 
   {
     // set target
     for (int i=0;i<NUM_PIXELS*3;i++)
@@ -705,7 +723,7 @@ void LEDFunctionsClass::renderRandomStripes()
 //---------------------------------------------------------------------------------------
 void LEDFunctionsClass::renderRotatingLine()
 {
-  if ((unsigned long)(millis() - this->lastUpdate) >= (unsigned)(100-Config.animspeed)*10) 
+  if ((unsigned long)(millis() - this->lastUpdate) >= animInterval(500, Config.animspeed)) 
   {
     // set target
     for (int i=0;i<NUM_PIXELS*3;i++)
@@ -777,15 +795,8 @@ void LEDFunctionsClass::renderRotatingLine()
 //---------------------------------------------------------------------------------------
 void LEDFunctionsClass::fade()
 {
-  if ((unsigned long)(millis() - this->lastFadeTick) >= FADEINTERVAL) 
+  for (uint8_t step = this->fadeTimer.steps(millis(), animInterval(FADEINTERVAL, Config.animspeed), 4); step > 0; step--) 
   {
-    this->lastFadeTick=millis();
-    
-  	static int prescaler = 0;
-  	if(++prescaler<2) return;
-  	prescaler = 0;
-  
-  
   	int delta;
   	for (int i = 0; i < NUM_PIXELS * 3; i++)
   	{
@@ -924,13 +935,16 @@ void LEDFunctionsClass::fillTime(int h, int m, uint8_t *target)
 
   // iterate over minutes_template
   int adjust_hour = 0;
-  for(leds_template_t t : LEDFunctionsClass::minutesTemplate)
+  for(const leds_template_t &entry : minutesTemplate)
   {
+    leds_template_t t;
+    memcpy_P(&t, &entry, sizeof(t));
+
     // test if this template matches the current minute
     if(m >= t.param1 && m <= t.param2)
     {
       // set all LEDs defined in this template
-      for(int i : t.LEDs) target[i] = 1;
+      for(const uint8_t *led = t.LEDs; *led; led++) target[*led] = 1;
       adjust_hour = t.param0;
       break;
     }
@@ -941,8 +955,11 @@ void LEDFunctionsClass::fillTime(int h, int m, uint8_t *target)
   if(h > 23)  h -= 24;
 
   // iterate over hours template
-  for(leds_template_t t : LEDFunctionsClass::hoursTemplate)
+  for(const leds_template_t &entry : hoursTemplate)
   {
+    leds_template_t t;
+    memcpy_P(&t, &entry, sizeof(t));
+
     // test if this template matches the current hour
     if((t.param1 == h || t.param2 == h) &&
        ((t.param0 == 1 && m < 5)  || // special case full hour
@@ -950,7 +967,7 @@ void LEDFunctionsClass::fillTime(int h, int m, uint8_t *target)
       (t.param0 == 0)))            // normal case
     {
       // set all LEDs defined in this template
-      for(int i : t.LEDs) target[i] = 1;
+      for(const uint8_t *led = t.LEDs; *led; led++) target[*led] = 1;
       break;
     }
   }
@@ -1037,8 +1054,8 @@ void LEDFunctionsClass::renderRandom(uint8_t *target)
     static palette_entry palette[32];
     static unsigned long lastPaletteUpdate = 0;
     
-    // Update palette every 2 seconds instead of every frame
-    if (millis() - lastPaletteUpdate > 2000) {
+    // Update palette every few frames instead of every frame
+    if (millis() - lastPaletteUpdate > animInterval(2000, Config.animspeed)) {
         for (int i = 0; i < 32; i++) {
             palette[i] = {
                 (uint8_t)random(256), 
@@ -1049,7 +1066,7 @@ void LEDFunctionsClass::renderRandom(uint8_t *target)
         lastPaletteUpdate = millis();
     }
 
-    if ((unsigned long)(millis() - this->lastUpdate) >= (unsigned)(100-Config.animspeed)*20) 
+    if ((unsigned long)(millis() - this->lastUpdate) >= animInterval(1000, Config.animspeed)) 
     {
         for (int i=0;i<NUM_PIXELS;i++)
         {
@@ -1089,7 +1106,7 @@ void LEDFunctionsClass::renderStripes(uint8_t *target, bool Horizontal)
   };
 
   
-  if ((unsigned long)(millis() - this->lastUpdate) >= (unsigned)(100-Config.animspeed)*20) 
+  if ((unsigned long)(millis() - this->lastUpdate) >= animInterval(1000, Config.animspeed)) 
   {
     byte TargetCol=random(8);
     // fill 4 dots
@@ -1199,10 +1216,9 @@ void LEDFunctionsClass::renderHourglass(bool green)
 //---------------------------------------------------------------------------------------
 void LEDFunctionsClass::renderMatrix()
 {
-  // if ((unsigned long) (millis()-this->lastUpdate)>(unsigned)(100-Config.animspeed))
-  if ((unsigned long) (millis()-this->lastUpdate)>MATRIXINTERVAL)
+  uint8_t steps = this->animTimer.steps(millis(), animInterval(MATRIXINTERVAL, Config.animspeed), 4);
+  if (steps > 0)
   {
-    this->lastUpdate=millis();
   	// clear buffer
   	memset(this->currentValues, 0, sizeof(this->currentValues));
   
@@ -1210,7 +1226,7 @@ void LEDFunctionsClass::renderMatrix()
   	std::sort(matrix.begin(), matrix.end());
   
   	// iterate over all matrix objects, move and render them
-  	for (MatrixObject &m : this->matrix) m.render(this->currentValues);
+  	for (MatrixObject &m : this->matrix) m.render(this->currentValues, steps);
   }
 }
 
@@ -1287,14 +1303,13 @@ const palette_entry PROGMEM LEDFunctionsClass::plasmaPalette[256] = {
 double _time = 0;
 void LEDFunctionsClass::renderPlasma()
 {
-  // if ((unsigned long) (millis()-this->lastUpdate)>(100-Config.animspeed)*2)
-  if ((unsigned long) (millis()-this->lastUpdate)>10)
+  uint8_t steps = this->animTimer.steps(millis(), animInterval(PLASMAINTERVAL, Config.animspeed), 4);
+  if (steps > 0)
   {
-    this->lastUpdate=millis();
     int color;
     double cx, cy, xx, yy;
 
-    _time += 0.025;
+    _time += 0.025 * steps;
 
     for (int y=0; y<LEDFunctionsClass::height; y++)
     {
@@ -1319,7 +1334,7 @@ void LEDFunctionsClass::renderPlasma()
 
 void LEDFunctionsClass::renderFire()
 {
-  if ((unsigned long) (millis()-this->lastUpdate)>FIREINTERVAL)
+  if ((unsigned long) (millis()-this->lastUpdate)>=animInterval(FIREINTERVAL, Config.animspeed))
   {
     this->lastUpdate=millis();
     int f;
@@ -1365,7 +1380,7 @@ void LEDFunctionsClass::renderFire()
 //---------------------------------------------------------------------------------------
 void LEDFunctionsClass::renderStars()
 {
-  if ((unsigned long) (millis()-this->lastUpdate)>(unsigned)(100-Config.animspeed))
+  if ((unsigned long) (millis()-this->lastUpdate)>=animInterval(50, Config.animspeed))
   {
     this->lastUpdate=millis();
   	// clear buffer
@@ -1386,13 +1401,13 @@ void LEDFunctionsClass::renderStars()
 //---------------------------------------------------------------------------------------
 void LEDFunctionsClass::renderChristmasTree()
 {
-  if ((unsigned long) (millis()-this->lastUpdate)>(unsigned)(300-Config.animspeed))
+  if ((unsigned long) (millis()-this->lastUpdate)>=animInterval(250, Config.animspeed))
   {
     this->lastUpdate=millis();
 
 	// Christmas tree pattern (11x10 grid)
 	// 0=off, 1=tree(green), 2=trunk(brown)
-	uint8_t tree[NUM_PIXELS] = {
+	static const uint8_t tree_P[NUM_PIXELS] PROGMEM = {
 	// Row 0 (indices 0-10) - Top Star / Tip
 	0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0,
 	// Row 1 (indices 11-21) - First layer (Narrow)
@@ -1417,7 +1432,8 @@ void LEDFunctionsClass::renderChristmasTree()
 	// Corner LEDs (110-113) - off (Indien nodig voor uw hardware)
 	0, 0, 0, 0
 	};
-    
+	uint8_t tree[NUM_PIXELS] __attribute__((aligned(4)));
+	memcpy_P(tree, tree_P, sizeof(tree));
     
     // Render the static tree
     for(int i = 0; i < NUM_PIXELS; i++)
@@ -1498,13 +1514,13 @@ void LEDFunctionsClass::renderChristmasTree()
 //---------------------------------------------------------------------------------------
 void LEDFunctionsClass::renderJingleBells()
 {
-	if ((unsigned long) (millis()-this->lastUpdate)>(unsigned)(200-Config.animspeed))
+	if ((unsigned long) (millis()-this->lastUpdate)>=animInterval(150, Config.animspeed))
 	{
 		this->lastUpdate=millis();
 
 		// Base pattern indices: 11x10 grid, values:
 		// 0=off, 1=bell gold, 2=ribbon red, 3=clapper grey
-		uint8_t bell[NUM_PIXELS] = {
+		static const uint8_t bell_P[NUM_PIXELS] PROGMEM = {
 			// Row 0
 			0,0,0,0,2,2,2,0,0,0,0,
 			// Row 1
@@ -1528,6 +1544,8 @@ void LEDFunctionsClass::renderJingleBells()
 			// corners
 			0,0,0,0
 		};
+		uint8_t bell[NUM_PIXELS] __attribute__((aligned(4)));
+		memcpy_P(bell, bell_P, sizeof(bell));
 
 		// Compute swing offset based on lastOffset: -1,0,+1 cycling
 		int swingPhase = (this->lastOffset % 6);
@@ -1609,10 +1627,8 @@ palette_entry LEDFunctionsClass::blendedColor(palette_entry from_color, palette_
 void LEDFunctionsClass::renderMerryChristmas()
 {
   // Two-phase animation: 0 = Santa+sleigh sprite, 1 = "MERRY CHRISTMAS" colored text
-  unsigned int spriteDelay = (500 - (Config.animspeed * 460 / 100)) / 5; // a bit faster
-  if (spriteDelay < 10) spriteDelay = 10;
-  unsigned int textDelay = 160 - (Config.animspeed * 140 / 100); // influenced by animspeed
-  if (textDelay < 20) textDelay = 20;
+  unsigned int spriteDelay = animInterval(54, Config.animspeed);
+  unsigned int textDelay = animInterval(90, Config.animspeed);
   unsigned int delay = (this->merryChristmasState == 0) ? spriteDelay : textDelay;
 
   if ((unsigned long)(millis() - this->lastUpdate) > delay)
@@ -1737,9 +1753,8 @@ void LEDFunctionsClass::renderMerryChristmas()
 void LEDFunctionsClass::renderHappyNewYear()
 {
   // Two-phase animation: 0 = fireworks, 1 = text
-  unsigned int fireworksDelay = 50; // fast fireworks
-  unsigned int textDelay = 60 - (Config.animspeed * 50 / 100); // text influenced by speed
-  if (textDelay < 15) textDelay = 15;
+  unsigned int fireworksDelay = animInterval(50, Config.animspeed);
+  unsigned int textDelay = animInterval(35, Config.animspeed);
   unsigned int delay = (this->happyNewYearState == 0) ? fireworksDelay : textDelay;
 
   if ((unsigned long)(millis() - this->lastUpdate) > delay)
@@ -1793,33 +1808,11 @@ void LEDFunctionsClass::renderHappyNewYear()
       }
       else if (this->lastOffset == rocket1Explode)
       {
-        // Create explosion at (3, 4) with immediate particles
-        for(Particle *p : this->particles) delete p;
-        this->particles.clear();
-
-        const int particleCount = 16;
-        const float particleSpeed = 0.90f;
-        float angle_increment = 2.0f * 3.141592654f / (float)(particleCount);
-        float angle = 0;
-        for(int i=0; i<particleCount; i++)
-        {
-          float vx = particleSpeed * sin(angle);
-          float vy = particleSpeed * cos(angle);
-          Particle *p = new Particle(3, 4, vx, vy, 0);
-          this->particles.push_back(p);
-          angle += angle_increment;
-        }
+        this->startFirework(3, 4);
       }
       else if (this->lastOffset > rocket1Explode && this->lastOffset < rocket2Start)
       {
-        // Render explosion particles
-        std::vector<Particle*> particlesToKeep;
-        for (Particle *p : this->particles)
-        {
-          p->render(this->currentValues, palette);
-          if (p->alive) particlesToKeep.push_back(p); else delete p;
-        }
-        this->particles.swap(particlesToKeep);
+        this->renderParticles(palette, 1);
       }
       
       // Rocket 2
@@ -1838,33 +1831,11 @@ void LEDFunctionsClass::renderHappyNewYear()
       }
       else if (this->lastOffset == rocket2Explode)
       {
-        // Create explosion at (5, 5) with immediate particles
-        for(Particle *p : this->particles) delete p;
-        this->particles.clear();
-
-        const int particleCount = 16;
-        const float particleSpeed = 0.90f;
-        float angle_increment = 2.0f * 3.141592654f / (float)(particleCount);
-        float angle = 0;
-        for(int i=0; i<particleCount; i++)
-        {
-          float vx = particleSpeed * sin(angle);
-          float vy = particleSpeed * cos(angle);
-          Particle *p = new Particle(5, 5, vx, vy, 0);
-          this->particles.push_back(p);
-          angle += angle_increment;
-        }
+        this->startFirework(5, 5);
       }
       else if (this->lastOffset > rocket2Explode && this->lastOffset < rocket3Start)
       {
-        // Render explosion particles
-        std::vector<Particle*> particlesToKeep;
-        for (Particle *p : this->particles)
-        {
-          p->render(this->currentValues, palette);
-          if (p->alive) particlesToKeep.push_back(p); else delete p;
-        }
-        this->particles.swap(particlesToKeep);
+        this->renderParticles(palette, 1);
       }
       
       // Rocket 3
@@ -1883,33 +1854,11 @@ void LEDFunctionsClass::renderHappyNewYear()
       }
       else if (this->lastOffset == rocket3Explode)
       {
-        // Create explosion at (7, 4) with immediate particles
-        for(Particle *p : this->particles) delete p;
-        this->particles.clear();
-
-        const int particleCount = 16;
-        const float particleSpeed = 0.90f;
-        float angle_increment = 2.0f * 3.141592654f / (float)(particleCount);
-        float angle = 0;
-        for(int i=0; i<particleCount; i++)
-        {
-          float vx = particleSpeed * sin(angle);
-          float vy = particleSpeed * cos(angle);
-          Particle *p = new Particle(7, 4, vx, vy, 0);
-          this->particles.push_back(p);
-          angle += angle_increment;
-        }
+        this->startFirework(7, 4);
       }
       else if (this->lastOffset > rocket3Explode && this->lastOffset < fireworksDuration)
       {
-        // Render explosion particles
-        std::vector<Particle*> particlesToKeep;
-        for (Particle *p : this->particles)
-        {
-          p->render(this->currentValues, palette);
-          if (p->alive) particlesToKeep.push_back(p); else delete p;
-        }
-        this->particles.swap(particlesToKeep);
+        this->renderParticles(palette, 1);
       }
 
       this->lastOffset++;
@@ -2279,9 +2228,8 @@ void LEDFunctionsClass::renderPong()
 {
   // Make the game ~20x faster by reducing delay and applying a speed multiplier
   // animspeed still influences the base rate; use slower delay for score/gameover scrolls
-  unsigned int playingDelay = (500 - (Config.animspeed * 450 / 100)) / 20; // ~20x faster
-  if (playingDelay < 5) playingDelay = 5;
-  const unsigned int scoreDelay = 80; // slower scroll readability
+  unsigned int playingDelay = animInterval(13, Config.animspeed);
+  const unsigned int scoreDelay = animInterval(80, Config.animspeed); // slower scroll readability
   const float speedMultiplier = 2.0f; // extra boost so gameplay is snappy
   unsigned int delay = (this->pongState == 0) ? playingDelay : scoreDelay;
   
@@ -2588,12 +2536,11 @@ void LEDFunctionsClass::renderWakeup()
 //---------------------------------------------------------------------------------------
 void LEDFunctionsClass::renderHeart()
 {
-//   if ((unsigned long) (millis()-this->lastUpdate)>(unsigned)(100-Config.animspeed))
-  if ((unsigned long) (millis()-this->lastUpdate)>RENDERHEARTINTERVAL)
+  uint8_t steps = this->animTimer.steps(millis(), animInterval(RENDERHEARTINTERVAL, Config.animspeed), 4);
+  if (steps > 0)
   {
-    this->lastUpdate=millis();
   	palette_entry palette[2];
-  	uint8_t heart[] = {
+  	static const uint8_t heart_P[] PROGMEM = {
   		0, 1, 1, 1, 0, 0, 0, 1, 1, 1, 0,
   		1, 1, 1, 1, 1, 0, 1, 1, 1, 1, 1,
   		1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1,
@@ -2606,36 +2553,41 @@ void LEDFunctionsClass::renderHeart()
   		0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
   		1, 1, 1, 1
   	};
+  	uint8_t heart[sizeof(heart_P)] __attribute__((aligned(4)));
+  	memcpy_P(heart, heart_P, sizeof(heart));
   	palette[0] = {0, 0, 0};
   	palette[1] = {(uint8_t)this->heartBrightness, 0, 0};
   	this->set(heart, palette, true);
   
-  	switch (this->heartState)
+  	while (steps--)
   	{
-  	case 0:
-  		if (this->heartBrightness >= 255) this->heartState = 1;
-  		else this->heartBrightness += 32;
-  		break;
+  		switch (this->heartState)
+  		{
+  		case 0:
+  			if (this->heartBrightness >= 255) this->heartState = 1;
+  			else this->heartBrightness += 32;
+  			break;
   
-  	case 1:
-  		if (this->heartBrightness < 128) this->heartState = 2;
-  		else this->heartBrightness -= 32;
-  		break;
+  		case 1:
+  			if (this->heartBrightness < 128) this->heartState = 2;
+  			else this->heartBrightness -= 32;
+  			break;
   
-  	case 2:
-  		if (this->heartBrightness >= 255) this->heartState = 3;
-  		else this->heartBrightness += 32;
-  		break;
+  		case 2:
+  			if (this->heartBrightness >= 255) this->heartState = 3;
+  			else this->heartBrightness += 32;
+  			break;
   
-  	case 3:
-  	default:
-  		if (this->heartBrightness <= 0) this->heartState = 0;
-  		else this->heartBrightness -= 4;
-  		break;
+  		case 3:
+  		default:
+  			if (this->heartBrightness <= 0) this->heartState = 0;
+  			else this->heartBrightness -= 4;
+  			break;
+  		}
+  
+  		if (this->heartBrightness > 255) this->heartBrightness = 255;
+  		if (this->heartBrightness < 0) this->heartBrightness = 0;
   	}
-  
-  	if (this->heartBrightness > 255) this->heartBrightness = 255;
-  	if (this->heartBrightness < 0) this->heartBrightness = 0;  
   }
 }
 
@@ -2653,13 +2605,17 @@ void LEDFunctionsClass::prepareExplosion(uint8_t *source)
 #define PARTICLE_COUNT 16
 #define PARTICLE_SPEED 0.15f
 
-	// defensive cleanup: remove any existing particles to prevent memory leaks
-	for(Particle *p : this->particles) delete p;
+	// remove any existing particles
 	this->particles.clear();
+
+	// reserve the exact size at once to avoid reallocations and heap fragmentation
+	int letters = 0;
+	for(int i=0; i<LEDFunctionsClass::width * LEDFunctionsClass::height; i++)
+		if(source[i] == 1) letters++;
+	this->particles.reserve(letters * PARTICLE_COUNT);
 
 	float vx, vy, angle;
 	int ofs = 0;
-	Particle *p;
 	int delay;
 
 	// compute angle increment
@@ -2688,12 +2644,74 @@ void LEDFunctionsClass::prepareExplosion(uint8_t *source)
 					vy = PARTICLE_SPEED * cos(angle);
 
 					// create new particle and add it to particles list
-					p = new Particle(x, y, vx, vy, delay);
-					this->particles.push_back(p);
+					this->particles.emplace_back(x, y, vx, vy, delay);
 					angle += angle_increment;
 				}
 			}
 		}
+	}
+}
+
+//---------------------------------------------------------------------------------------
+// renderParticles
+//
+// Moves and renders all particles, removing the ones which have finished
+//
+// -> palette: palette with background color, foreground color
+//    steps: number of movement steps to advance
+// <- --
+//---------------------------------------------------------------------------------------
+void LEDFunctionsClass::renderParticles(palette_entry palette[], uint8_t steps)
+{
+	// compact in place, the render order must be preserved
+	size_t kept = 0;
+	for(Particle &p : this->particles)
+	{
+		for (uint8_t i = 1; i < steps; i++) p.move();
+		p.render(this->currentValues, palette);
+		if(p.alive()) this->particles[kept++] = p;
+	}
+	this->particles.erase(this->particles.begin() + kept, this->particles.end());
+
+	if(this->particles.empty()) this->releaseParticles();
+}
+
+//---------------------------------------------------------------------------------------
+// releaseParticles
+//
+// Removes all particles and returns their memory to the heap
+//
+// -> --
+// <- --
+//---------------------------------------------------------------------------------------
+void LEDFunctionsClass::releaseParticles()
+{
+	std::vector<Particle>().swap(this->particles);
+}
+
+//---------------------------------------------------------------------------------------
+// startFirework
+//
+// Replaces all particles with a single burst which starts immediately
+//
+// -> x, y: center of the explosion
+// <- --
+//---------------------------------------------------------------------------------------
+void LEDFunctionsClass::startFirework(uint8_t x, uint8_t y)
+{
+	const int particleCount = 16;
+	const float particleSpeed = 0.90f;
+	float angle_increment = 2.0f * 3.141592654f / (float)(particleCount);
+	float angle = 0;
+
+	this->particles.clear();
+	this->particles.reserve(particleCount);
+	for(int i=0; i<particleCount; i++)
+	{
+		float vx = particleSpeed * sin(angle);
+		float vy = particleSpeed * cos(angle);
+		this->particles.emplace_back(x, y, vx, vy, 0);
+		angle += angle_increment;
 	}
 }
 
@@ -2707,11 +2725,9 @@ void LEDFunctionsClass::prepareExplosion(uint8_t *source)
 //---------------------------------------------------------------------------------------
 void LEDFunctionsClass::renderExplosion()
 {
-  // if ((unsigned long) (millis()-this->lastUpdate)>(unsigned)(100-Config.animspeed))
-  if ((unsigned long) (millis()-this->lastUpdate)>EXPLODEINTERVAL)
+  uint8_t steps = this->animTimer.steps(millis(), animInterval(EXPLODEINTERVAL, Config.animspeed), 4);
+  if (steps > 0)
   {
-    this->lastUpdate=millis();
-  	std::vector<Particle*> particlesToKeep;
   	uint8_t buf[NUM_PIXELS];
   
   	// load palette colors from configuration
@@ -2741,19 +2757,7 @@ void LEDFunctionsClass::renderExplosion()
   		// transfer background created by fillBackground to target buffer
   		this->set(buf, palette, true);
   
-  		// iterate over all particles
-  		for(Particle *p : this->particles)
-  		{
-  			// move and render current particle
-  			p->render(this->currentValues, palette);
-  
-  			// if particle is still active, keep it; kill it otherwise
-  			if(p->alive) particlesToKeep.push_back(p); else delete p;
-  		}
-  
-  		// only keep active particles, discard the rest
-  		// -> use particlesToKeep as new list
-  		this->particles.swap(particlesToKeep);
+  		this->renderParticles(palette, steps);
   	}
   	else
   	{
@@ -2852,10 +2856,10 @@ void LEDFunctionsClass::prepareFlyingLetters(uint8_t *source)
 //---------------------------------------------------------------------------------------
 void LEDFunctionsClass::renderFlyingLetters()
 {
-  // if ((unsigned long) (millis()-this->lastUpdate)>(unsigned)(100-Config.animspeed))
-  if ((unsigned long) (millis()-this->lastUpdate)>FLYINGLETTERSINTERVAL)
+  // max 4 steps: more could move a letter over two rows at once
+  uint8_t steps = this->animTimer.steps(millis(), animInterval(FLYINGLETTERSINTERVAL, Config.animspeed), 4);
+  if (steps > 0)
   {
-    this->lastUpdate=millis();
   	uint8_t buf[NUM_PIXELS];
   
   	// load palette colors from configuration
@@ -2897,7 +2901,7 @@ void LEDFunctionsClass::renderFlyingLetters()
   			// continue with next letter if the current letter already
   			// reached its target position
   			if(p.y == p.yTarget && p.x == p.xTarget) continue;
-  			p.counter += p.speed;
+  			p.counter += p.speed * steps;
   			movedLetters++;
   			if(p.counter >= 1000)
   			{
@@ -2928,7 +2932,7 @@ void LEDFunctionsClass::renderFlyingLetters()
   			// continue with next letter if the current letter already
   			// reached its target position
   			if(p.y == p.yTarget && p.x == p.xTarget) continue;
-  			p.counter += p.speed;
+  			p.counter += p.speed * steps;
   			if(p.counter >= 1000)
   			{
   				p.counter -= 1000;
@@ -2961,7 +2965,7 @@ void LEDFunctionsClass::renderFlyingLetters()
 void LEDFunctionsClass::renderRed()
 {
 	palette_entry palette[2];
-	uint8_t heart[] = {
+	static const uint8_t heart_P[] PROGMEM = {
 		1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1,
 		1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1,
 		1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1,
@@ -2974,6 +2978,8 @@ void LEDFunctionsClass::renderRed()
 		1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1,
 		1, 1, 1, 1
 	};
+	uint8_t heart[sizeof(heart_P)] __attribute__((aligned(4)));
+	memcpy_P(heart, heart_P, sizeof(heart));
 	palette[0] = {0, 0, 0};
 	palette[1] = {32, 0, 0};
 	this->set(heart, palette, true);
@@ -2990,7 +2996,7 @@ void LEDFunctionsClass::renderRed()
 void LEDFunctionsClass::renderGreen()
 {
 	palette_entry palette[2];
-	uint8_t heart[] = {
+	static const uint8_t heart_P[] PROGMEM = {
 		1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1,
 		1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1,
 		1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1,
@@ -3003,6 +3009,8 @@ void LEDFunctionsClass::renderGreen()
 		1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1,
 		1, 1, 1, 1
 	};
+	uint8_t heart[sizeof(heart_P)] __attribute__((aligned(4)));
+	memcpy_P(heart, heart_P, sizeof(heart));
 	palette[0] = {0, 0, 0};
 	palette[1] = {0, 32, 0};
 	this->set(heart, palette, true);
@@ -3019,7 +3027,7 @@ void LEDFunctionsClass::renderGreen()
 void LEDFunctionsClass::renderBlue()
 {
 	palette_entry palette[2];
-	uint8_t heart[] = {
+	static const uint8_t heart_P[] PROGMEM = {
 		1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1,
 		1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1,
 		1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1,
@@ -3032,6 +3040,8 @@ void LEDFunctionsClass::renderBlue()
 		1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1,
 		1, 1, 1, 1
 	};
+	uint8_t heart[sizeof(heart_P)] __attribute__((aligned(4)));
+	memcpy_P(heart, heart_P, sizeof(heart));
 	palette[0] = {0, 0, 0};
 	palette[1] = {0, 0, 32};
 	this->set(heart, palette, true);
@@ -3048,7 +3058,7 @@ void LEDFunctionsClass::renderBlue()
 //---------------------------------------------------------------------------------------
 void LEDFunctionsClass::renderUpdate()
 {
-	uint8_t update[] = {
+	static const uint8_t update_P[] PROGMEM = {
 		0, 0, 0, 1, 1, 1, 1, 1, 0, 0, 0,
 		0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0,
 		0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0,
@@ -3061,6 +3071,8 @@ void LEDFunctionsClass::renderUpdate()
 		0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0,
 		1, 1, 1, 1
 	};
+	uint8_t update[sizeof(update_P)] __attribute__((aligned(4)));
+	memcpy_P(update, update_P, sizeof(update));
 	palette_entry p[] = {{0, 0, 0}, {255, 0, 0}, {42, 21, 0}, {255, 85, 0}};
 	for(int i=0; i<110; i++)
 	{
@@ -3083,7 +3095,7 @@ void LEDFunctionsClass::renderUpdate()
 //---------------------------------------------------------------------------------------
 void LEDFunctionsClass::renderUpdateComplete()
 {
-	const uint8_t update_ok[] = {
+	static const uint8_t update_ok_P[] PROGMEM = {
 		0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
 		0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
 		0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
@@ -3096,6 +3108,8 @@ void LEDFunctionsClass::renderUpdateComplete()
 		0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
 		1, 1, 1, 1
 	};
+	uint8_t update_ok[sizeof(update_ok_P)] __attribute__((aligned(4)));
+	memcpy_P(update_ok, update_ok_P, sizeof(update_ok));
 	palette_entry p[] = {{0, 21, 0}, {0, 255, 0}};
 	this->set(update_ok, p, true);
 }
@@ -3110,7 +3124,7 @@ void LEDFunctionsClass::renderUpdateComplete()
 //---------------------------------------------------------------------------------------
 void LEDFunctionsClass::renderUpdateError()
 {
-	const uint8_t update_err[] = {
+	static const uint8_t update_err_P[] PROGMEM = {
 		0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
 		0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
 		0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
@@ -3123,6 +3137,8 @@ void LEDFunctionsClass::renderUpdateError()
 		0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
 		1, 1, 1, 1
 	};
+	uint8_t update_err[sizeof(update_err_P)] __attribute__((aligned(4)));
+	memcpy_P(update_err, update_err_P, sizeof(update_err));
 	palette_entry p[] = {{0, 0, 0}, {255, 0, 0}};
 	this->set(update_err, p, true);
 }
@@ -3137,7 +3153,7 @@ void LEDFunctionsClass::renderUpdateError()
 //---------------------------------------------------------------------------------------
 void LEDFunctionsClass::renderWifiManager()
 {
-	const uint8_t wifimanager[] = {
+	static const uint8_t wifimanager_P[] PROGMEM = {
 		0, 0, 0, 1, 1, 1, 1, 0, 0, 0, 0,
 		0, 0, 1, 1, 0, 0, 1, 1, 0, 0, 0,
 		0, 0, 1, 1, 0, 0, 1, 1, 0, 0, 0,
@@ -3150,6 +3166,8 @@ void LEDFunctionsClass::renderWifiManager()
 		0, 0, 0, 0, 1, 1, 0, 0, 0, 0, 0,
 		1, 1, 1, 1
 	};
+	uint8_t wifimanager[sizeof(wifimanager_P)] __attribute__((aligned(4)));
+	memcpy_P(wifimanager, wifimanager_P, sizeof(wifimanager));
 	palette_entry p[] = {{0, 0, 0}, {255, 255, 0}};
 	this->set(wifimanager, p, true);
 }

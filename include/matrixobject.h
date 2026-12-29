@@ -27,12 +27,12 @@ class MatrixObject
 {
 public:
 	bool operator<(const MatrixObject &other) const { return other.y < this->y; }
-	void render(uint8_t *buf);
+	void render(uint8_t *buf, uint8_t steps);
 	MatrixObject();
 
 private:
 	void randomize();
-	void move();
+	void move(uint8_t steps);
 
 	static const std::vector<palette_entry> MatrixGradient;
 	static const int MinMatrixSpeed = 1000;

@@ -1,6 +1,7 @@
 #include <cassert>
 #include <cstdint>
 #include "alarm_schedule.h"
+#include "anim_speed.h"
 #include "delayed_write.h"
 #include "file_paths.h"
 
@@ -60,4 +61,18 @@ int main()
   first = true;
   assert(!oneOffAlarmFinished(first, false, false, AlarmType::oneoff));
   assert(!first);
+
+  assert(animInterval(200, 50) == 200);
+  assert(animInterval(200, 100) == 50);
+  assert(animInterval(100, 1) == 394);
+  assert(animInterval(100, 0) == animInterval(100, 1));
+  assert(animInterval(2, 100) == 1);
+
+  StepTimer timer;
+  assert(timer.steps(UINT32_MAX - 9, 10, 4) == 1);
+  assert(timer.steps(UINT32_MAX - 5, 10, 4) == 0);
+  assert(timer.steps(15, 10, 4) == 2);
+  assert(timer.steps(20, 10, 4) == 1);
+  assert(timer.steps(1000, 10, 4) == 4);
+  assert(timer.steps(1009, 10, 4) == 0);
 }

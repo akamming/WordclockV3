@@ -24,24 +24,24 @@
 
 #define MAX_PARTICLE_DISTANCE 8
 
+// Kept small and without vtable: the explosion effect holds hundreds of these.
 class Particle
 {
 private:
 	static const float ParticleGradient[MAX_PARTICLE_DISTANCE];
-	float x, y, vx, vy, x0, y0;
-	int delay;
-
-	float move();
+	float x, y, vx, vy;
+	uint8_t x0, y0;
+	uint16_t delay;
 
 public:
-	bool alive;
+	float move();
 
-	Particle(float x, float y, float vx, float vy, int delay);
-	virtual ~Particle();
+	Particle(uint8_t x, uint8_t y, float vx, float vy, uint16_t delay);
 
 	void render(uint8_t *target, palette_entry palette[]);
-	float distance();
-	float distanceTo(float x, float y);
+	bool alive() const { return distance() <= MAX_PARTICLE_DISTANCE; }
+	float distance() const;
+	float distanceTo(float x, float y) const;
 };
 
 #endif /* PARTICLE_H_ */

@@ -326,6 +326,11 @@ void MqttClass::PublishMQTTModeSelect(const char* uniquename)
   options.add("MerryChristmas");
   options.add("HappyNewYear");
   options.add("pong");
+  options.add("ripple");
+  options.add("rippleColor");
+  options.add("polarLights");
+  options.add("dnaSpiral");
+  options.add("spaceships");
   options.add("red");
   options.add("green");
   options.add("blue");
@@ -612,6 +617,21 @@ void MqttClass::UpdateMQTTModeSelector(const char* uniquename, DisplayMode mode)
     break;
   case DisplayMode::pong:
     displaymode="pong"; 
+    break;
+  case DisplayMode::ripple:
+    displaymode="ripple";
+    break;
+  case DisplayMode::rippleColor:
+    displaymode="rippleColor";
+    break;
+  case DisplayMode::polarLights:
+    displaymode="polarLights";
+    break;
+  case DisplayMode::dnaSpiral:
+    displaymode="dnaSpiral";
+    break;
+  case DisplayMode::spaceships:
+    displaymode="spaceships";
     break;
   default:
     displaymode="unknown"; 
@@ -994,6 +1014,16 @@ DisplayMode GetDisplayModeFromPayload(String payload)
     return DisplayMode::happyNewYear;
   } else if (payload=="pong") {
     return DisplayMode::pong;
+  } else if (payload=="ripple") {
+    return DisplayMode::ripple;
+  } else if (payload=="rippleColor") {
+    return DisplayMode::rippleColor;
+  } else if (payload=="polarLights") {
+    return DisplayMode::polarLights;
+  } else if (payload=="dnaSpiral") {
+    return DisplayMode::dnaSpiral;
+  } else if (payload=="spaceships") {
+    return DisplayMode::spaceships;
   } else if (payload=="red") {
     return DisplayMode::red;
   } else if (payload=="green") {
@@ -1062,7 +1092,7 @@ void MqttClass::MQTTcallback(char* topic, byte* payload, unsigned int length)
       if (doc["state"].is<const char*>()) Config.nightmode = String(doc["state"]).equals("ON") ? false: true;
     } 
   } else if (topicstr.equals(NumberCommandTopic(ANIMATIONSPEEDNAME))) {
-    Config.animspeed = String(payloadstr).toInt();
+    Config.animspeed = constrain(String(payloadstr).toInt(), 1, 100);
   } else if (topicstr.equals(NumberCommandTopic(BLUECORRECTIONNAME))) {
     int value = String(payloadstr).toInt();
     if (value < 0) value = 0;

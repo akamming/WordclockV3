@@ -37,7 +37,7 @@ const float PROGMEM Particle::ParticleGradient[MAX_PARTICLE_DISTANCE] = {
 //    delay: time to wait until the particle starts moving
 // <- --
 //---------------------------------------------------------------------------------------
-Particle::Particle(float x, float y, float vx, float vy, int delay)
+Particle::Particle(uint8_t x, uint8_t y, float vx, float vy, uint16_t delay)
 {
 	this->x = x;
 	this->y = y;
@@ -46,19 +46,6 @@ Particle::Particle(float x, float y, float vx, float vy, int delay)
 	this->x0 = x;
 	this->y0 = y;
 	this->delay = delay;
-	this->alive = true;
-}
-
-//---------------------------------------------------------------------------------------
-// ~Particle
-//
-// Destructor
-//
-// -> --
-// <- --
-//---------------------------------------------------------------------------------------
-Particle::~Particle()
-{
 }
 
 //---------------------------------------------------------------------------------------
@@ -69,7 +56,7 @@ Particle::~Particle()
 // -> --
 // <- --
 //---------------------------------------------------------------------------------------
-float Particle::distance()
+float Particle::distance() const
 {
 	return this->distanceTo(this->x0, this->y0);
 }
@@ -82,7 +69,7 @@ float Particle::distance()
 // -> x, y: Point for distance test
 // <- --
 //---------------------------------------------------------------------------------------
-float Particle::distanceTo(float x, float y)
+float Particle::distanceTo(float x, float y) const
 {
 	float dx = this->x - x;
 	float dy = this->y - y;
@@ -109,11 +96,7 @@ float Particle::move()
 	this->x += this->vx;
 	this->y += this->vy;
 
-	// mark movement as finished if distance has reached maximum
-	float d = this->distance();
-	if(d > MAX_PARTICLE_DISTANCE) this->alive = false;
-
-	return d;
+	return this->distance();
 }
 
 //---------------------------------------------------------------------------------------

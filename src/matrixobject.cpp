@@ -58,9 +58,10 @@ MatrixObject::MatrixObject()
 // -> --
 // <- --
 //---------------------------------------------------------------------------------------
-void MatrixObject::move()
+void MatrixObject::move(uint8_t steps)
 {
-	this->prescaler += this->speed;
+	// steps must not exceed 4, so that at most one row is moved per call
+	this->prescaler += this->speed * steps;
 	if (this->prescaler > 30000)
 	{
 		this->prescaler -= 30000;
@@ -96,9 +97,9 @@ void MatrixObject::randomize()
 // -> buf: Pointer to render target (linear RGB buffer)
 // <- --
 //---------------------------------------------------------------------------------------
-void MatrixObject::render(uint8_t *buf)
+void MatrixObject::render(uint8_t *buf, uint8_t steps)
 {
-	this->move();
+	this->move(steps);
 
 	// check boundaries
 	if(this->x<0 || this->x >= LEDFunctionsClass::width) return;

@@ -176,6 +176,16 @@ JsonDocument ConfigClass::json()
     displaymode = 19; break;
   case DisplayMode::pong:
     displaymode = 20; break;
+  case DisplayMode::ripple:
+    displaymode = 21; break;
+  case DisplayMode::rippleColor:
+    displaymode = 22; break;
+  case DisplayMode::polarLights:
+    displaymode = 23; break;
+  case DisplayMode::dnaSpiral:
+    displaymode = 24; break;
+  case DisplayMode::spaceships:
+    displaymode = 25; break;
   default:
     displaymode = 1; break;
   }

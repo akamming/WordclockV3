@@ -37,7 +37,8 @@ enum class DisplayMode
   random, matrix, heart, fire, plasma, stars, wakeup, HorizontalStripes, VerticalStripes,
   RandomDots, RandomStripes, RotatingLine, red, green, blue,
   yellowHourglass, greenHourglass, update, updateComplete, updateError,
-  wifiManager, christmastree, jinglebells, merryChristmas, happyNewYear, pong, invalid
+  wifiManager, christmastree, jinglebells, merryChristmas, happyNewYear, pong,
+  ripple, rippleColor, polarLights, dnaSpiral, spaceships, invalid
 };
 
 // structure to encapsulate a color value with red, green and blue values

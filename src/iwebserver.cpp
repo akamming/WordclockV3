@@ -841,6 +841,11 @@ void WebServerClass::handleSetMode()
     if(this->server->arg("value") == "18") mode = DisplayMode::merryChristmas;
     if(this->server->arg("value") == "19") mode = DisplayMode::happyNewYear;
     if(this->server->arg("value") == "20") mode = DisplayMode::pong;
+    if(this->server->arg("value") == "21") mode = DisplayMode::ripple;
+    if(this->server->arg("value") == "22") mode = DisplayMode::rippleColor;
+    if(this->server->arg("value") == "23") mode = DisplayMode::polarLights;
+    if(this->server->arg("value") == "24") mode = DisplayMode::dnaSpiral;
+    if(this->server->arg("value") == "25") mode = DisplayMode::spaceships;
 	}
 
 	if(mode == DisplayMode::invalid)

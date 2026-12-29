@@ -94,7 +94,8 @@ function startLedPreview() {
                 'Willekeurige stippen', 'Willekeurige strepen', 'Draaiende lijn', 'Rood',
                 'Groen', 'Blauw', 'Gele zandloper', 'Groene zandloper', 'Update',
                 'Update voltooid', 'Update mislukt', 'Wifi instellen', 'Kerstboom',
-                'Jingle Bells', 'Vrolijk Kerstmis', 'Gelukkig Nieuwjaar', 'Pong'
+                'Jingle Bells', 'Vrolijk Kerstmis', 'Gelukkig Nieuwjaar', 'Pong',
+                'Ripple', 'Ripple in kleuren', 'Poollicht', 'DNA-spiraal', 'Ruimteschepen'
             ];
             if (effect) effect.textContent = mode !== null && modes[Number(mode)] || 'Niet beschikbaar';
         };

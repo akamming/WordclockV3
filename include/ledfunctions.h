@@ -37,12 +37,7 @@
 #include "matrixobject.h"
 #include "starobject.h"
 #include "particle.h"
-
-typedef struct _leds_template_t
-{
-	int param0, param1, param2;
-	const std::vector<int> LEDs;
-} leds_template_t;
+#include "anim_speed.h"
 
 typedef struct _xy_t
 {
@@ -54,9 +49,11 @@ typedef struct _xy_t
 #define NUM_BRIGHTNESS_CURVES 2
 #define DEFAULTICKTIME 20
 
-#define FADEINTERVAL 15
+// base frame intervals in ms at animation speed 50
+#define FADEINTERVAL 30
 #define RENDERHEARTINTERVAL 10
 #define MATRIXINTERVAL 10
+#define PLASMAINTERVAL 10
 #define FLYINGLETTERSINTERVAL 10
 #define EXPLODEINTERVAL 15
 #define FIREINTERVAL 100
@@ -130,15 +127,13 @@ public:
 #endif
 
 private:
-	static const std::vector<leds_template_t> hoursTemplate;
-	static const std::vector<leds_template_t> minutesTemplate;
 	static const palette_entry firePalette[];
 	static const palette_entry plasmaPalette[];
   int hourglassState = 0;
 
 	DisplayMode mode = DisplayMode::plain;
 
-	std::vector<Particle*> particles;
+	std::vector<Particle> particles;
 	std::vector<xy_t> arrivingLetters;
 	std::vector<xy_t> leavingLetters;
 	std::vector<MatrixObject> matrix;
@@ -151,7 +146,22 @@ private:
 	int brightness = 96;
 	int lastM = -1;
 	int lastH = -1;
-  unsigned long lastFadeTick=0;
+  StepTimer fadeTimer;
+  StepTimer animTimer;
+
+  // state of the effects in led_effects.cpp
+  struct Ripple { uint8_t x, y, hue; float radius; };
+  Ripple ripples[3] = {};
+  palette_entry effectCanvas[width * height] = {};
+  uint32_t effectFrame = 0;
+  uint8_t rippleWait = 0;
+  uint8_t shipHeading = 2;
+
+  void renderEffect();
+  void drawRipples(palette_entry bg, palette_entry fg, bool randomColors);
+  void drawPolarLights(float t, palette_entry bg, palette_entry fg, palette_entry second);
+  void drawDnaSpiral(float t, palette_entry bg, palette_entry fg, palette_entry second);
+  void drawSpaceships(float t, palette_entry bg, palette_entry fg, palette_entry second);
 
 
   void drawDot(uint8_t *target, uint8_t x, uint8_t y, palette_entry palette);
@@ -191,6 +201,9 @@ private:
   void renderRotatingLine();
   void renderStripes(uint8_t *target, bool Horizontal);
 	void prepareExplosion(uint8_t *source);
+	void renderParticles(palette_entry palette[], uint8_t steps);
+	void releaseParticles();
+	void startFirework(uint8_t x, uint8_t y);
 	void fade();
 	void set(const uint8_t *buf, palette_entry palette[]);
 	void set(const uint8_t *buf, palette_entry palette[], bool immediately);
