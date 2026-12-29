@@ -35,6 +35,7 @@ function loadControls() {
             lastSeconds = newSeconds = updateColor('secondsColorButton', config.secondscolor);
             document.getElementById('brightness').value = config.Brightness;
             document.getElementById('displaymode').selectedIndex = config.displaymode;
+            document.getElementById('animspeed').value = config.animspeed;
             document.getElementById('nightmode').checked = config.nightmode;
             document.getElementById('quick-controls').disabled = false;
             setControlStatus('');
@@ -56,6 +57,9 @@ document.addEventListener('DOMContentLoaded', function () {
     window.addEventListener('load', loadControls);
     document.getElementById('displaymode').addEventListener('change', function () {
         sendControl('/setmode?value=' + this.selectedIndex);
+    });
+    document.getElementById('animspeed').addEventListener('change', function () {
+        sendControl('/setanimspeed?value=' + this.value);
     });
     document.getElementById('nightmode').addEventListener('change', function () {
         sendControl('/setnightmode?value=' + (this.checked ? 1 : 0));
