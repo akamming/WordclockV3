@@ -35,7 +35,11 @@
 #include <ESP8266WebServer.h>
 #endif
 #include <ArduinoOTA.h>
+#ifdef ESP32
 #include <Ticker.h>
+#else
+#include <Schedule.h>
+#endif
 
 #include <DNSServer.h>
 #include <WiFiManager.h>
@@ -66,7 +70,9 @@ int OTA_in_progress = 0;
 //---------------------------------------------------------------------------------------
 #define TIMER_RESOLUTION 50
 
+#ifdef ESP32
 Ticker timer;
+#endif
 int lastSecond = -1;
 //---------------------------------------------------------------------------------------
 // Startup related variables
@@ -103,15 +109,16 @@ unsigned long timestamp(int _h, int _m, int _s, int _ms)
 //---------------------------------------------------------------------------------------
 // timerCallback
 //
-// Increments time, decrements timeout and NTP timer
+// Keeps the LED animation running while setup() is blocking. On the ESP8266 this must
+// not run in timer (SYS) context, because LED output may call yield().
 //
 // -> --
 // <- --
 //---------------------------------------------------------------------------------------
 void timerCallback()
 {
-
-  if (startup && not RecoverFromException) LED.process();
+  // only draw when the LED driver is ready, so that showing never has to wait
+  if (startup && not RecoverFromException && LED.canShow()) LED.process();
 }
 
 //---------------------------------------------------------------------------------------
@@ -228,7 +235,15 @@ void setup()
   
   // timer
 	Serial.println("Starting timer");
+#ifdef ESP32
 	timer.attach(TIMER_RESOLUTION / 1000.0, timerCallback);
+#else
+	// runs from delay()/yield(), removes itself once startup is complete
+	schedule_recurrent_function_us([]() {
+		timerCallback();
+		return startup;
+	}, TIMER_RESOLUTION * 1000);
+#endif
   
 	// WiFi
 	Serial.println("Initializing WiFi");
@@ -436,7 +451,12 @@ void loop()
   		lastSecond = NTP.s;
   
       // calc uptime
-      int milliseconds  = millis();
+      // 64 bit, so the uptime does not wrap after 49 days
+#ifdef ESP32
+      uint64_t milliseconds = esp_timer_get_time() / 1000;
+#else
+      uint64_t milliseconds = micros64() / 1000;
+#endif
       long seconds=milliseconds/1000;
       int msecs = milliseconds % 1000;
       int secs = seconds % 60;

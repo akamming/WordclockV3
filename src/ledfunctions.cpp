@@ -271,14 +271,6 @@ const uint32_t PROGMEM LEDFunctionsClass::brightnessCurvesB[256*NUM_BRIGHTNESS_C
     for (int i = 0; i < NUM_STARS; i++) this->stars.push_back(StarObject());
 
     for (StarObject& s : this->stars) s.randomize(this->stars);
-
-    for (int i = 0; i < NUM_STARS; i++) {
-      this->stars.push_back(StarObject());
-    }
-
-    for (StarObject& s : this->stars) {
-      s.randomize(this->stars);
-    }
   }
   //---------------------------------------------------------------------------------------
   // begin
@@ -548,9 +540,6 @@ void LEDFunctionsClass::setMode(DisplayMode newMode)
 // Sets the internal LED buffer to new values based on an indexed source buffer and an
 // associated palette. Does not display colors immediately, fades to new colors instead.
 //
-// Attention: If buf is PROGMEM, make sure it is aligned at 32 bit and its size is
-// a multiple of 4 bytes!
-//
 // -> buf: indexed source buffer
 //	palette: color definition for source buffer
 // <- --
@@ -565,9 +554,6 @@ void LEDFunctionsClass::set(const uint8_t *buf, palette_entry palette[])
 //
 // Sets the internal LED buffer to new values based on an indexed source buffer and an
 // associated palette.
-//
-// Attention: If buf is PROGMEM, make sure it is aligned at 32 bit and its size is
-// a multiple of 4 bytes!
 //
 // -> buf: indexed source buffer
 //	  palette: color definition for source buffer
@@ -588,8 +574,8 @@ void LEDFunctionsClass::set(const uint8_t *buf, palette_entry palette[],
 // setBuffer
 //
 // Fills a buffer (e. g. this->targetValues) with color data based on indexed source
-// pixels and a palette. Pays attention to 32 bit boundaries, so use with PROGMEM is
-// safe.
+// pixels and a palette. The source may be in RAM or PROGMEM, without any alignment
+// requirement.
 //
 // -> target: color buffer, e. g. this->targetValues or this->currentValues
 //    source: buffer with color indexes
@@ -601,20 +587,9 @@ void LEDFunctionsClass::setBuffer(uint8_t *target, const uint8_t *source,
 {
 	uint32_t mapping, palette_index, curveOffset;
 
-	// cast source to 32 bit pointer to ensure 32 bit aligned access
-	uint32_t *buf = (uint32_t*) source;
-	// this holds the current 4 bytes
-	uint32_t currentDWord;
-	// this is a pointer to the current 4 bytes for access as single bytes
-	uint8_t *currentBytes = (uint8_t*) &currentDWord;
-	// this counts bytes from 0...3
-	uint32_t byteCounter = 0;
 	for (int i = 0; i < NUM_PIXELS; i++)
 	{
-		// get next 4 bytes
-		if (byteCounter == 0) currentDWord = buf[i >> 2];
-
-		palette_index = currentBytes[byteCounter];
+		palette_index = pgm_read_byte(source + i);
 		mapping = LEDFunctionsClass::mapping[i] * 3;
 		curveOffset = LEDFunctionsClass::brightnessCurveSelect[i] << 8;
 
@@ -625,8 +600,6 @@ void LEDFunctionsClass::setBuffer(uint8_t *target, const uint8_t *source,
 		target[mapping + 0] = brightnessCurvesR[curveOffset + color.r];
 		target[mapping + 1] = brightnessCurvesG[curveOffset + color.g];
 		target[mapping + 2] = brightnessCurvesB[curveOffset + color.b];
-
-		byteCounter = (byteCounter + 1) & 0x03;
 	}
 }
 

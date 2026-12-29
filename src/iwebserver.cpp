@@ -987,7 +987,12 @@ void WebServerClass::handleInfo()
       json["CurrentDay"]="Unknown"; 
   }
 
-  int milliseconds  = millis();
+  // 64 bit, so the uptime does not wrap after 49 days
+#ifdef ESP32
+  uint64_t milliseconds = esp_timer_get_time() / 1000;
+#else
+  uint64_t milliseconds = micros64() / 1000;
+#endif
   long seconds=milliseconds/1000;
   int msecs = milliseconds % 1000;
   int secs = seconds % 60;

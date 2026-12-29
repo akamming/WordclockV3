@@ -389,7 +389,7 @@ void MqttClass::PublishMQTTDimmer(const char* uniquename, bool SupportRGB)
 
   addDeviceToJson(&json); // Add Device details to discovery message
 
-  char conf[512];
+  char conf[768];
   serializeJson(json, conf);  // conf now contains the json
 
   // Discovery/config topics must always be retained so Home Assistant keeps the registration.
@@ -430,7 +430,7 @@ void MqttClass::PublishMQTTNumber(const char* uniquename, int min, int max, floa
 
   addDeviceToJson(&json); // Add Device details to discovery message
 
-  char conf[512];
+  char conf[768];
   serializeJson(json, conf);  // conf now contains the json
 
   // Discovery/config topics must always be retained so Home Assistant keeps the registration.
@@ -463,7 +463,7 @@ void MqttClass::PublishMQTTText(const char* uniquename)
 
   addDeviceToJson(&json); // Add Device details to discovery message
 
-  char conf[512];
+  char conf[768];
   serializeJson(json, conf);  // conf now contains the json
 
   // Discovery/config topics must always be retained so Home Assistant keeps the registration.
@@ -498,7 +498,7 @@ void MqttClass::PublishMQTTSwitch(const char* uniquename)
 
   addDeviceToJson(&json);
 
-  char conf[512];
+  char conf[768];
   serializeJson(json, conf);  // conf now contains the json
 
   // Discovery/config topics must always be retained so Home Assistant keeps the registration.
@@ -604,16 +604,16 @@ void MqttClass::UpdateMQTTModeSelector(const char* uniquename, DisplayMode mode)
     displaymode="wifiManager"; 
     break;
   case DisplayMode::christmastree:
-    displaymode="christmastree"; 
+    displaymode="ChristmasTree"; 
     break;
   case DisplayMode::jinglebells:
-    displaymode="jinglebells"; 
+    displaymode="JingleBells"; 
     break;
   case DisplayMode::merryChristmas:
-    displaymode="merryChristmas"; 
+    displaymode="MerryChristmas"; 
     break;
   case DisplayMode::happyNewYear:
-    displaymode="happyNewYear"; 
+    displaymode="HappyNewYear"; 
     break;
   case DisplayMode::pong:
     displaymode="pong"; 
@@ -843,7 +843,7 @@ void MqttClass::reconnect()
     return;
   }
 
-  if (Config.usemqtt && (this->lastconnectcheck<millis()-CONNECTTIMEOUT)) 
+  if (Config.usemqtt && (millis()-this->lastconnectcheck>CONNECTTIMEOUT)) 
   {
     this->lastconnectcheck=millis();
     if (!MQ.connected()) {

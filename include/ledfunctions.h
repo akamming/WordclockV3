@@ -45,7 +45,7 @@ typedef struct _xy_t
 } xy_t;
 
 #define NUM_MATRIX_OBJECTS 25
-#define NUM_STARS 10
+#define NUM_STARS 20
 #define NUM_BRIGHTNESS_CURVES 2
 #define DEFAULTICKTIME 20
 
@@ -65,6 +65,7 @@ public:
 	~LEDFunctionsClass();
 	void begin(int pin);
 	void process();
+	bool canShow() const { return this->strip->CanShow(); }
 	void setBrightness(int brightness);
 	void setMode(DisplayMode newMode);
 	DisplayMode getMode() const { return mode; }
