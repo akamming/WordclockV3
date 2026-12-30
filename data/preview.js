@@ -2,6 +2,9 @@ function startLedPreview() {
     var grid = document.getElementById('led-grid');
     var pixels = [];
     var status = document.getElementById('led-preview-status');
+    var fps = document.getElementById('led-preview-fps');
+    var fpsStartTime = null;
+    var fpsFrames = 0;
     var activeRequest = null;
     var timer = null;
     var lastCompleted = null;
@@ -73,8 +76,15 @@ function startLedPreview() {
     function pause() {
         if (timer !== null) clearTimeout(timer);
         timer = null;
+        resetFps();
         if (!activeRequest) return;
         activeRequest.abort();
+    }
+
+    function resetFps() {
+        fpsStartTime = null;
+        fpsFrames = 0;
+        if (fps) fps.textContent = 'Preview: — FPS';
     }
 
     function update() {
@@ -96,6 +106,7 @@ function startLedPreview() {
                 intervalStatus.textContent = 'Interval kon niet worden geladen.';
             }
             if (request.status !== 200 || !request.response || request.response.byteLength !== pixels.length * 3) {
+                resetFps();
                 setStatus('Niet beschikbaar');
                 var effect = document.getElementById('current-effect');
                 if (effect) effect.textContent = 'Niet beschikbaar';
@@ -119,6 +130,20 @@ function startLedPreview() {
                     pixels[i].style.backgroundColor = color;
                 }
             }
+            if (fps) {
+                var now = performance.now();
+                if (fpsStartTime === null) {
+                    fpsStartTime = now;
+                } else {
+                    fpsFrames++;
+                    var elapsed = now - fpsStartTime;
+                    if (elapsed >= 2000) {
+                        fps.textContent = 'Preview: ' + Number((fpsFrames * 1000 / elapsed).toPrecision(2)) + ' FPS';
+                        fpsStartTime = now;
+                        fpsFrames = 0;
+                    }
+                }
+            }
             setStatus('Live');
             var effect = document.getElementById('current-effect');
             var mode = request.getResponseHeader('X-Display-Mode');
@@ -136,6 +161,7 @@ function startLedPreview() {
         };
         request.onerror = request.ontimeout = function () {
             if (!isForeground()) return;
+            resetFps();
             setStatus('Niet beschikbaar');
             if (intervalInput && intervalInput.disabled && !savingInterval) {
                 intervalStatus.textContent = 'Interval kon niet worden geladen.';
