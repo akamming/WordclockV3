@@ -2,8 +2,15 @@ function startLedPreview() {
     var grid = document.getElementById('led-grid');
     var pixels = [];
     var status = document.getElementById('led-preview-status');
-    var pending = false;
     var activeRequest = null;
+    var timer = null;
+    var lastCompleted = null;
+    var intervalMs = 500;
+    var intervalInput = document.getElementById('preview-interval');
+    var intervalStatus = document.getElementById('preview-interval-status');
+    var savingInterval = false;
+    var intervalRevision = 0;
+    var focused = document.hasFocus();
     var letters = [
         'HETEISGVIJF',
         'TIENSWZVOOR',
@@ -39,27 +46,55 @@ function startLedPreview() {
     }
 
     function isForeground() {
-        return document.visibilityState === 'visible' && document.hasFocus();
+        return document.visibilityState === 'visible' && focused && document.hasFocus();
+    }
+
+    function schedule() {
+        if (timer !== null) clearTimeout(timer);
+        timer = null;
+        if (!isForeground() || activeRequest) return;
+        var delay = lastCompleted === null ? 0 : Math.max(0, lastCompleted + intervalMs - Date.now());
+        timer = setTimeout(function () {
+            timer = null;
+            update();
+        }, delay);
+    }
+
+    function applyInterval(value) {
+        intervalMs = value;
+        if (intervalInput && !savingInterval && document.activeElement !== intervalInput &&
+            (intervalInput.disabled || (intervalInput.value && intervalInput.validity.valid))) {
+            if (intervalInput.disabled) intervalStatus.textContent = '';
+            intervalInput.value = value / 1000;
+            intervalInput.disabled = false;
+        }
     }
 
     function pause() {
+        if (timer !== null) clearTimeout(timer);
+        timer = null;
         if (!activeRequest) return;
-        var request = activeRequest;
-        activeRequest = null;
-        pending = false;
-        request.abort();
+        activeRequest.abort();
     }
 
     function update() {
-        if (!isForeground() || pending) return;
-        pending = true;
+        if (!isForeground() || activeRequest) return;
         var request = new XMLHttpRequest();
+        var requestRevision = intervalRevision;
         activeRequest = request;
         request.open('GET', '/ledstate', true);
         request.responseType = 'arraybuffer';
         request.timeout = 3000;
         request.onload = function () {
             if (!isForeground()) return;
+            var intervalHeader = request.getResponseHeader('X-Preview-Interval-Ms');
+            var receivedInterval = Number(intervalHeader);
+            if (!savingInterval && requestRevision === intervalRevision && intervalHeader &&
+                Number.isInteger(receivedInterval) && receivedInterval >= 0 && receivedInterval <= 86400000) {
+                applyInterval(receivedInterval);
+            } else if (intervalInput && intervalInput.disabled && !savingInterval) {
+                intervalStatus.textContent = 'Interval kon niet worden geladen.';
+            }
             if (request.status !== 200 || !request.response || request.response.byteLength !== pixels.length * 3) {
                 setStatus('Niet beschikbaar');
                 var effect = document.getElementById('current-effect');
@@ -102,26 +137,71 @@ function startLedPreview() {
         request.onerror = request.ontimeout = function () {
             if (!isForeground()) return;
             setStatus('Niet beschikbaar');
+            if (intervalInput && intervalInput.disabled && !savingInterval) {
+                intervalStatus.textContent = 'Interval kon niet worden geladen.';
+            }
             var effect = document.getElementById('current-effect');
             if (effect) effect.textContent = 'Niet beschikbaar';
         };
         request.onloadend = function () {
             if (activeRequest === request) {
                 activeRequest = null;
-                pending = false;
+                lastCompleted = Date.now();
+                schedule();
             }
         };
         request.send();
     }
 
+    if (intervalInput) {
+        intervalInput.addEventListener('change', function () {
+            if (!intervalInput.validity.valid || !intervalInput.value) {
+                intervalStatus.textContent = 'Vul een interval tussen 0 en 86400 seconden in.';
+                return;
+            }
+            var value = Math.round(Number(intervalInput.value) * 1000);
+            savingInterval = true;
+            intervalInput.disabled = true;
+            intervalStatus.textContent = 'Interval opslaan...';
+            var request = new XMLHttpRequest();
+            request.open('POST', '/setpreviewinterval', true);
+            request.setRequestHeader('Content-Type', 'application/x-www-form-urlencoded');
+            request.timeout = 3000;
+            request.onload = function () {
+                if (request.status !== 200) {
+                    intervalStatus.textContent = 'Interval niet opgeslagen (' + request.status + ').';
+                    return;
+                }
+                intervalRevision++;
+                intervalMs = value;
+                intervalStatus.textContent = 'Interval opgeslagen.';
+                schedule();
+            };
+            request.onerror = request.ontimeout = function () {
+                intervalStatus.textContent = 'Opslaan niet bevestigd; controleer de verbinding.';
+            };
+            request.onloadend = function () {
+                savingInterval = false;
+                intervalInput.disabled = false;
+                intervalInput.value = intervalMs / 1000;
+            };
+            request.send('value=' + value);
+        });
+    }
+
     document.addEventListener('visibilitychange', function () {
-        if (document.visibilityState === 'visible') update();
+        if (document.visibilityState === 'visible') schedule();
         else pause();
     });
-    window.addEventListener('blur', pause);
-    window.addEventListener('focus', update);
+    window.addEventListener('blur', function () {
+        focused = false;
+        pause();
+    });
+    window.addEventListener('focus', function () {
+        focused = true;
+        schedule();
+    });
 
     update();
-    setInterval(update, 500);
 }
 

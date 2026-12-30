@@ -298,6 +298,10 @@
                 <span class="led-corner led-corner-bottom-left"></span>
             </div>
             <p class="led-preview-note">Helderheid aangepast voor leesbaarheid.</p>
+            <label class="field" for="preview-interval"><span>Wachttijd tussen updates (seconden)</span>
+                <input type="number" id="preview-interval" min="0" max="86400" step="0.001" value="0.5" disabled>
+            </label>
+            <p id="preview-interval-status" class="led-preview-note" role="status">Interval laden...</p>
         </div>
     </section>
 

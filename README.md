@@ -109,9 +109,12 @@ the whole `data/` folder at once. Individual uploads do not remove an obsolete
   on ESP8266).
 
 The preview displays the last output colors of all 110 letters and four corner
-LEDs, with dim colors brightened for readability. It requests updates every
-500 ms, without overlapping requests. The live preview and current-effect
-display require compatible firmware and web files.
+LEDs, with dim colors brightened for readability. The interval can be set on
+the Settings page from 0 (no pause) to 86400 seconds (default 0.5 seconds) and applies
+to all browsers. After each response, error, or 3-second timeout, the preview
+waits the configured interval before requesting another update. Requests do
+not overlap. The live preview and current-effect display require compatible
+firmware and web files.
 
 The NTP server is configured as an IPv4 address. The selected time zone is
 restored after a reboot. The daylight-saving rule is European.

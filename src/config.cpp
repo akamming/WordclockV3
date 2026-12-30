@@ -32,6 +32,7 @@
 // global instance
 //---------------------------------------------------------------------------------------
 ConfigClass Config = ConfigClass();
+static const uint32_t PREVIEW_INTERVAL_MAGIC = 0x50525631;
 
 //---------------------------------------------------------------------------------------
 // ConfigClass
@@ -208,6 +209,7 @@ JsonDocument ConfigClass::json()
 
   json["displaymode"] =  displaymode;
   json["animspeed"] = Config.animspeed;
+  json["previewintervalms"] = Config.previewIntervalMs;
   json["timezone"] = Config.timeZone;
   json["nightmode"] = Config.nightmode;
   json["heartbeat"] = Config.heartbeat==1;
@@ -311,6 +313,8 @@ void ConfigClass::save()
 
   strncpy(this->config->hostname,this->hostname,CONFIGSTRINGSIZE);
   this->config->animspeed=this->animspeed;
+  this->config->previewIntervalMagic = PREVIEW_INTERVAL_MAGIC;
+  this->config->previewIntervalMs = this->previewIntervalMs;
 
   // mqtt settings
   this->config->usemqtt = this->usemqtt; 
@@ -400,6 +404,7 @@ void ConfigClass::reset()
   strcpy(this->hostname,"WordClock");
 
   this->animspeed = 50; // just a default value, should be between 1 and 100
+  this->previewIntervalMs = PREVIEW_INTERVAL_DEFAULT_MS;
 
   // mqtt settings
   this->usemqtt = false; 
@@ -454,6 +459,10 @@ void ConfigClass::load()
   strncpy(this->hostname,this->config->hostname,CONFIGSTRINGSIZE);
   this->hostname[CONFIGSTRINGSIZE-1]='\0'; // prevent crash by forcing 0 termination
   this->animspeed = this->config->animspeed;
+  this->previewIntervalMs = PREVIEW_INTERVAL_DEFAULT_MS;
+  if (this->config->previewIntervalMagic == PREVIEW_INTERVAL_MAGIC &&
+      this->config->previewIntervalMs <= PREVIEW_INTERVAL_MAX_MS)
+    this->previewIntervalMs = this->config->previewIntervalMs;
 
     // mqtt settings
   this->usemqtt = this->config->usemqtt; 

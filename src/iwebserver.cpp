@@ -141,6 +141,7 @@ void WebServerClass::begin()
   this->server->on("/setnightmode", std::bind(&WebServerClass::handleSetNightMode, this));
   this->server->on("/getconfig", std::bind(&WebServerClass::handleGetConfig, this));
   this->server->on("/ledstate", HTTP_GET, std::bind(&WebServerClass::handleLedState, this));
+  this->server->on("/setpreviewinterval", HTTP_POST, std::bind(&WebServerClass::handleSetPreviewInterval, this));
   this->server->on("/config.json", std::bind(&WebServerClass::handleGetConfig, this));
   this->server->on("/setalarm", std::bind(&WebServerClass::handleSetAlarm, this));
   this->server->on("/sethostname", std::bind(&WebServerClass::handleSetHostname, this));
@@ -185,6 +186,8 @@ void WebServerClass::begin()
 
 void WebServerClass::handleLedState()
 {
+  this->server->sendHeader("Cache-Control", "no-store");
+  this->server->sendHeader("X-Preview-Interval-Ms", String(Config.previewIntervalMs));
   uint8_t colors[NUM_PIXELS * 3];
   if (!LED.getDisplayedColors(colors))
   {
@@ -192,9 +195,31 @@ void WebServerClass::handleLedState()
     return;
   }
 
-  this->server->sendHeader("Cache-Control", "no-store");
   this->server->sendHeader("X-Display-Mode", String(static_cast<int>(LED.getMode())));
   this->server->send(200, "application/octet-stream", colors, sizeof(colors));
+}
+
+void WebServerClass::handleSetPreviewInterval()
+{
+  String value = this->server->arg("value");
+  if (value.length() == 0 || value.length() > 8) {
+    this->server->send(400, FPSTR(CT_TEXT_PLAIN), F("Ongeldige interval."));
+    return;
+  }
+  for (unsigned int i = 0; i < value.length(); i++) {
+    if (value[i] < '0' || value[i] > '9') {
+      this->server->send(400, FPSTR(CT_TEXT_PLAIN), F("Ongeldige interval."));
+      return;
+    }
+  }
+  unsigned long interval = value.toInt();
+  if (interval > PREVIEW_INTERVAL_MAX_MS) {
+    this->server->send(400, FPSTR(CT_TEXT_PLAIN), F("Interval moet tussen 0 en 86400000 ms liggen."));
+    return;
+  }
+  Config.previewIntervalMs = interval;
+  Config.saveDelayed();
+  this->server->send(200, FPSTR(CT_TEXT_PLAIN), FPSTR(HTTP_OK));
 }
 
 void WebServerClass::handleFileList()

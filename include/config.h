@@ -29,6 +29,8 @@
 #define CONFIGWRITETIMEOUT 10000
 #define CONFIGSTRINGSIZE 25
 #define CONFIGFILE  "/config.json"                // name of the config file on the SPIFFS image
+#define PREVIEW_INTERVAL_DEFAULT_MS 500
+#define PREVIEW_INTERVAL_MAX_MS 86400000
 
 
 enum class DisplayMode
@@ -82,6 +84,8 @@ typedef struct _config_struct
   bool bg_enabled = true;
   bool fg_enabled = true;
   bool s_enabled = true;
+  uint32_t previewIntervalMagic;
+  uint32_t previewIntervalMs;
 } config_struct;
 
 class ConfigClass
@@ -122,6 +126,7 @@ public:
 
   char hostname[CONFIGSTRINGSIZE];
   uint8_t animspeed=50; // value from 1..100
+  uint32_t previewIntervalMs = PREVIEW_INTERVAL_DEFAULT_MS;
 
   // MQTT Settingds
   bool usemqtt;
